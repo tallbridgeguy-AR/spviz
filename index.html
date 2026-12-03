@@ -89,7 +89,16 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
 .tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--line);width:max-content;max-width:100%;margin-bottom:14px}
 .tabs button{border:0;background:transparent;font-weight:600}
 .tabs [aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place] #scount{display:none}
+body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place] #scount,body[data-mode=perspective] .modes,body[data-mode=perspective] #count,body[data-mode=perspective] #scount{display:none}
+.play .wrap.pw{display:block}
+.pfig{height:clamp(380px,60vh,620px)}
+#pcv{cursor:crosshair}
+.tabs.sub{margin:0 0 12px}
+.pctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px 24px;margin-top:6px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-weight:500;margin-bottom:8px}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--orange);min-height:32px}
+.sl output{color:var(--mute);font-variant-numeric:tabular-nums}
+#pobj{display:block;width:100%;height:150px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .tog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:6px}.row button{flex:1 1 auto}
 .check{flex:1 1 100%!important;min-height:52px;background:var(--orange);color:#fff;border-color:transparent;font-weight:600;font-size:18px}
@@ -111,7 +120,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
 </head>
 <body>
 <header class="band top"><div class="wrap">
-  <div><nav class="tabs" role="tablist" aria-label="Activity"><button role="tab" data-mode="place">Place blocks</button><button role="tab" data-mode="sketch">Sketch isometric</button></nav>
+  <div><nav class="tabs" role="tablist" aria-label="Activity"><button role="tab" data-mode="place">Place blocks</button><button role="tab" data-mode="sketch">Sketch isometric</button><button role="tab" data-mode="perspective">Perspective</button></nav>
   <h1>Plan <span>&amp;</span> Place</h1>
   <p id="intro">Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.</p></div>
   <div class="modes" role="radiogroup" aria-label="Level">
@@ -184,7 +193,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
         <span class="b"><button class="tog" data-a="sk-hidecon" aria-pressed="false">Hide construction lines</button></span></li>
     </ol></div>
     <div class="fig" id="sfig"><canvas id="scv" aria-label="Isometric dot grid for drawing"></canvas>
-      <span class="hint">Click a dot, then another dot. Click a line to erase it. Esc stops a chain.</span></div>
+      <span class="hint">Click a dot, then another dot. Esc stops a chain. Eraser removes lines.</span></div>
     <p id="smsg" aria-live="polite"></p>
   </section>
   <aside>
@@ -205,7 +214,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
         <button class="tog" data-a="sk-lv" data-v="0">Starter</button><button class="tog" data-a="sk-lv" data-v="1">Building</button><button class="tog" data-a="sk-lv" data-v="2">Challenge</button></div></div>
       <div class="grp"><h3>Pen</h3><div class="row">
         <button class="tog" data-a="sk-pen-obj" aria-pressed="true">Object line</button>
-        <button class="tog" data-a="sk-pen-con" aria-pressed="false">Construction line</button></div></div>
+        <button class="tog" data-a="sk-pen-con" aria-pressed="false">Construction line</button><button class="tog" data-a="sk-pen-del" aria-pressed="false">Eraser</button></div></div>
       <div class="grp"><h3>Your sketch</h3><div class="row">
         <button class="check" data-a="sk-check">Check my sketch</button>
         <button data-a="sk-undo">Undo</button><button data-a="sk-clear">Clear</button><button data-a="save">Save image</button>
@@ -216,6 +225,39 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
         <button class="tog" data-a="sk-link" aria-pressed="false">Link surfaces to my grid</button></div></div>
     </div>
   </aside>
+</div></main>
+
+<main class="band play" id="perspective" hidden><div class="wrap pw">
+  <nav class="tabs sub" role="tablist" aria-label="Perspective activity">
+    <button role="tab" data-pv="explore">1. Explore the camera</button><button role="tab" data-pv="find">2. Find the vanishing points</button><button role="tab" data-pv="draw">3. Draw in perspective</button></nav>
+  <div class="guide" id="pguide" hidden><ol class="steps" id="psteps"></ol></div>
+  <div class="fig pfig" id="pfig"><canvas id="pcv" aria-label="Perspective view"></canvas><span class="hint" id="phint"></span></div>
+  <p id="pmsg" aria-live="polite"></p>
+  <div class="pctl" id="pc-explore">
+    <div class="grp"><h3>Your eye</h3>
+      <label class="sl">Eye height <output id="o-eye"></output><input type="range" id="r-eye" min="0.3" max="12" step="0.1"></label>
+      <label class="sl">Distance from the object <output id="o-dist"></output><input type="range" id="r-dist" min="3.5" max="30" step="0.5"></label>
+      <label class="sl">Turn the object <output id="o-ang"></output><input type="range" id="r-ang" min="0" max="85" step="1"></label></div>
+    <div class="grp"><h3>Try these</h3><div class="row">
+      <button data-a="p-pre" data-v="one">One-point</button><button data-a="p-pre" data-v="two">Two-point</button><button data-a="p-pre" data-v="bird">Bird's-eye</button>
+      <button data-a="p-pre" data-v="worm">Worm's-eye</button><button data-a="p-pre" data-v="close">Too close</button><button data-a="p-pre" data-v="far">Very far</button></div></div>
+    <div class="grp"><h3>Show</h3><div class="row">
+      <button class="tog" data-a="p-hz" aria-pressed="true">Horizon and vanishing points</button><button class="tog" data-a="p-rays" aria-pressed="false">Lines to the vanishing points</button><button data-a="p-exnew">Another object</button></div></div>
+  </div>
+  <div class="pctl" id="pc-find" hidden>
+    <div class="grp"><h3>Scene</h3><div class="row"><button class="tog" data-a="p-fone" aria-pressed="false">One-point</button><button class="tog" data-a="p-ftwo" aria-pressed="true">Two-point</button><button data-a="p-fnew">New scene</button></div></div>
+    <div class="grp"><h3>Tool</h3><div class="row"><button class="tog" data-a="p-fext" aria-pressed="true">Extend an edge</button><button class="tog" data-a="p-fmark" aria-pressed="false">Mark a vanishing point</button></div></div>
+    <div class="grp"><h3>Your work</h3><div class="row"><button class="check" data-a="p-fcheck">Check</button><button data-a="p-fundo">Undo</button><button data-a="p-fclear">Clear</button><button class="tog" data-a="p-fans" aria-pressed="false">Show answer</button><button data-a="save">Save image</button></div></div>
+  </div>
+  <div class="pctl" id="pc-draw" hidden>
+    <div class="grp"><h3>The object</h3><canvas id="pobj" aria-label="The object to draw"></canvas><p id="pdim" style="margin:6px 0 0;color:var(--mute)"></p></div>
+    <div class="grp"><h3>Setup</h3><div class="row"><button class="tog" data-a="p-done" aria-pressed="false">One-point</button><button class="tog" data-a="p-dtwo" aria-pressed="true">Two-point</button>
+      <button class="tog" data-a="p-dhigh" aria-pressed="true">Eye above the object</button></div>
+      <div class="row" style="margin-top:6px"><button class="tog" data-a="p-lv" data-v="0" aria-pressed="true">Box with unit marks</button><button class="tog" data-a="p-lv" data-v="1" aria-pressed="false">Box only</button><button class="tog" data-a="p-lv" data-v="2" aria-pressed="false">Front edge only</button><button data-a="p-dnew">New object</button></div>
+      <h3 style="margin-top:12px">Pen</h3><div class="row"><button class="tog" data-a="p-pobj" aria-pressed="true">Object line</button><button class="tog" data-a="p-pcon" aria-pressed="false">Construction line</button><button class="tog" data-a="p-pdel" aria-pressed="false">Eraser</button></div></div>
+    <div class="grp"><h3>Your drawing</h3><div class="row"><button class="check" data-a="p-dcheck">Check my drawing</button><button data-a="p-dundo">Undo</button><button data-a="p-dclear">Clear</button>
+      <button class="tog" data-a="p-dans" aria-pressed="false">Show answer</button><button class="tog" data-a="p-dguide" aria-pressed="false">Step-by-step guide</button><button data-a="save">Save image</button></div></div>
+  </div>
 </div></main>
 
 <footer class="band foot"><div class="wrap">
@@ -240,6 +282,13 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
       <li>Construction lines are light and never count. Only object lines are checked.</li>
       <li>Check colors your sketch: green is right, red is extra, orange dashes are missing.</li>
       <li>Advanced shapes add slopes. Sloped edges can join any two dots: find both ends first.</li>
+    </ul>
+    <p style="margin-top:12px"><b style="color:var(--ink)">Perspective</b></p>
+    <ul>
+      <li>Explore: move the sliders to see how eye height, distance and turning the object change the horizon and vanishing points.</li>
+      <li>Find the vanishing points: click two corners on one edge to extend it, then mark where extended edges cross.</li>
+      <li>Draw: start with the box given and unit marks, then the box only, then just the front edge. Use diagonals to find middles and judge the rest by eye. The check is strict about lines running to the vanishing points and forgiving about proportions.</li>
+      <li>Lines start on a marked point and snap straight up, toward a vanishing point, or to a crossing.</li>
     </ul>
   </details>
 </div></footer>
@@ -462,7 +511,7 @@ function setLevel(lv){S.lv=lv;store.set('pp-lv',lv);[S.yaw,S.pitch]=CAM['cam-iso
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(e.detail>0)b.blur();
   if(b.dataset.lv){setLevel(b.dataset.lv);return}const a=b.dataset.a;
   if(CAM[a]){if(LV[S.lv].orbit){[S.yaw,S.pitch]=CAM[a];draw()}return}if(ACT[a])ACT[a]()});
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.body.dataset.mode==='sketch'||!document.getElementById('saveOv').hidden||e.target.closest&&e.target.closest('input'))return;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.body.dataset.mode!=='place'||!document.getElementById('saveOv').hidden||e.target.closest&&e.target.closest('input'))return;
   if(e.target.closest&&e.target.closest('button,summary')&&(e.key===' '||e.key==='Enter'))return;
   const m={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',q:'spinL',e:'spinR',w:'tipB',s:'tipF',a:'tipL',d:'tipR',' ':'drop',z:'lift',backspace:'lift',h:'show'}[e.key.toLowerCase()];
   if(m){e.preventDefault();ACT[m]()}});
@@ -637,6 +686,7 @@ function drawIso(){
   c.fillStyle='#f26a1b';c.beginPath();c.arc(an[0],an[1],2.6,0,7);c.fill();
   if(S2.ans)for(const k of S2.sol.iso.vis){const[p,q]=pk(k);seg(c,p,q,'rgba(63,125,242,.5)',6)}
   for(const l of S2.lines)if(l.pen==='con'&&!S2.hideCon)seg(c,l.a,l.b,inkA(.32),1.5);
+  if(S2.pen==='del'&&S2.hl>=0&&S2.lines[S2.hl]){const l=S2.lines[S2.hl];seg(c,l.a,l.b,'rgba(216,53,42,.35)',9)}
   if(S2.fb){for(const k of S2.fb.ok){const[p,q]=pk(k);seg(c,p,q,'#1f9d55',3.2)}for(const k of S2.fb.extra){const[p,q]=pk(k);seg(c,p,q,'#d8352a',3.2)}
     for(const k of S2.fb.miss){const[p,q]=pk(k);seg(c,p,q,'#f28a1b',3,[6,5])}}
   else for(const l of S2.lines)if(l.pen==='obj')seg(c,l.a,l.b,INK,2.8);
@@ -673,6 +723,7 @@ const snap=()=>JSON.stringify(S2.lines);
 function edit(fn){S2.undo.push(snap());if(S2.undo.length>200)S2.undo.shift();fn();S2.fb=null;S2.fbBox=null}
 const allowed=(a,b)=>{if(S2.adv)return true;const di=b[0]-a[0],dj=b[1]-a[1];return di===0||dj===di||dj===-di};
 scv.addEventListener('pointerdown',e=>{if(!G)return;const r=scv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,d=nearDot(x,y);
+  if(S2.pen==='del'){const n=nearLine(x,y);if(n>=0){edit(()=>S2.lines.splice(n,1));S2.hl=-1}drawIso();return}
   if(d&&d.d<.36){
     if(!S2.start){S2.start=d.p}
     else if(d.p[0]===S2.start[0]&&d.p[1]===S2.start[1]){S2.start=null}
@@ -684,6 +735,7 @@ scv.addEventListener('pointerdown',e=>{if(!G)return;const r=scv.getBoundingClien
   drawIso()});
 const k3=p=>p.join(',');
 scv.addEventListener('pointermove',e=>{if(!G)return;const r=scv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;S2.cur=[x,y];
+  if(S2.pen==='del'){const n=nearLine(x,y);if(n!==S2.hl){S2.hl=n;drawIso()}return}
   if(S2.link&&e.pointerType==='mouse'){const Bf=getBuf('iso',VIEWS.iso,G.w,G.h,3,fromPx),i=Bf.a[Math.floor(y/3)*Bf.cols+Math.floor(x/3)];setHov(i>=0?i:null);return}
   drawIso()});
 scv.addEventListener('pointerleave',()=>{S2.cur=null;if(S2.link)setHov(null);else drawIso()});
@@ -696,7 +748,7 @@ for(const name of['top','front','right']){const cv=VC[name];
   cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setHov(null)})}
 
 function setPress(a,v){document.querySelectorAll(`[data-a="${a}"]`).forEach(b=>b.setAttribute('aria-pressed',v))}
-function setPen(p){S2.pen=p;setPress('sk-pen-obj',p==='obj');setPress('sk-pen-con',p==='con')}
+function setPen(p){S2.pen=p;S2.start=null;S2.hl=-1;setPress('sk-pen-obj',p==='obj');setPress('sk-pen-con',p==='con');setPress('sk-pen-del',p==='del');scv.style.cursor=p==='del'?'pointer':'';drawIso()}
 const STEPMSG=[
   ()=>`<b>Step 1. Box it in.</b> With the construction pen, draw a box ${S2.dim.W} wide, ${S2.dim.D} deep and ${S2.dim.H} tall. Start at the orange dot (the box's front-right bottom corner) and count dots along each direction. The views show the sizes in yellow.`,
   ()=>'<b>Step 2. Cut from the top.</b> Switch to the object pen. Find each top surface in the top view, draw its outline at the right height inside your box, then run edges down to where they meet lower surfaces.',
@@ -724,7 +776,7 @@ const ACT2={
   'sk-check':check,'sk-undo':()=>{if(S2.undo.length){S2.lines=JSON.parse(S2.undo.pop());S2.fb=null;S2.fbBox=null;S2.start=null;drawIso()}},
   'sk-clear':()=>{if(S2.lines.length)edit(()=>{S2.lines=[]});S2.start=null;drawIso()},
   'sk-ans':()=>{S2.ans=!S2.ans;if(S2.ans)S2.ansUsed=true;setPress('sk-ans',S2.ans);if(S2.ans)say('The answer is in blue. Try tracing it, then hide it and draw it again from the views.');drawIso()},
-  'sk-new':newObj,'sk-pen-obj':()=>setPen('obj'),'sk-pen-con':()=>setPen('con'),
+  'sk-new':newObj,'sk-pen-obj':()=>setPen('obj'),'sk-pen-con':()=>setPen('con'),'sk-pen-del':()=>{setPen('del');say('Eraser: click a line to remove it. Pick a pen again to keep drawing.')},
   'sk-lv':b=>{S2.lv=+b.dataset.v;store.set('ps-lv',S2.lv);markLv();newObj()},
   'sk-adv':()=>{S2.adv=!S2.adv;setPress('sk-adv',S2.adv);newObj();if(S2.adv&&!S2.guide)say(smsg.innerHTML+' Sloped edges can join any two dots: find both ends first, then connect them.')},
   'sk-guide':()=>{S2.guide=!S2.guide;setPress('sk-guide',S2.guide);$('guide').hidden=!S2.guide;if(S2.guide)setStep(0);else{for(const n of['top','front','right'])$('f-'+n).classList.remove('on');setPen('obj');say('Guide off. Draw it your way.');drawSketch()}},
@@ -741,11 +793,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('saveOv').hidden){closeSa
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();ACT2['sk-undo']()}});
 
 const INTRO={place:'Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.',
+  perspective:'See how the eye, the horizon and vanishing points work, find them in a picture, then draw objects in one- and two-point perspective, judging proportions by eye. Nothing is scored or sent anywhere.',
   sketch:'Turn the top, front and right views into an isometric sketch on a dot grid. Lines snap to the dots, and Check shows what\'s right, extra or missing. Nothing is scored or sent anywhere.'};
-function setMode(m){if(m!=='sketch')m='place';document.body.dataset.mode=m;$('place').hidden=m!=='place';$('sketch').hidden=m!=='sketch';
+function setMode(m){if(m!=='sketch'&&m!=='perspective')m='place';document.body.dataset.mode=m;$('place').hidden=m!=='place';$('sketch').hidden=m!=='sketch';$('perspective').hidden=m!=='perspective';
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));$('intro').textContent=INTRO[m];
   if(location.hash.slice(1)!==m){try{history.replaceState(null,'','#'+m)}catch(e){}}
-  if(m==='sketch'){if(!S2.prs)newObj();else drawSketch()}}
+  if(m==='sketch'){if(!S2.prs)newObj();else drawSketch()}if(m==='perspective')setPView(PE.view)}
 addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
 const ro2=new ResizeObserver(()=>{S2.bufs={};drawSketch()});ro2.observe(sfig);ro2.observe($('f-top'));
 new MutationObserver(()=>drawSketch()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -753,6 +806,311 @@ window.__ppTest=()=>{const bad=[],lists=[...STARTER,...SIMPLE,...ADV].map(([n,f]
   for(const[n,prs]of lists)for(const vn in VIEWS){const V=VIEWS[vn],cand=new Set();for(const pr of prs)for(const[a,b]of pr.edges)for(const k of pieces(V,V.lat(a),V.lat(b)))cand.add(k);
     let vis=0;for(const k of cand){const r=classify(V,prs,k,3);if(new Set(r).size>1)bad.push(n+' '+vn+' '+k+' '+r);if(r[0]==='v')vis++}if(!vis)bad.push(n+' '+vn+' empty')}
   return bad};
+/* ================= perspective ================= */
+const PO=[
+  ['Rectangular block',[[0,0,0,3,2,2]]],
+  ['L-shaped block',[[0,0,0,3,2,1],[0,0,1,1,2,2]]],
+  ['Step block',[[0,0,0,3,2,1],[0,1,1,3,2,2]]],
+  ['Block with a corner cut',[[0,0,0,3,2,1],[0,1,1,3,2,2],[0,0,1,2,1,2]]],
+  ['Notched block',[[0,0,0,1,2,2],[2,0,0,3,2,2],[1,0,0,2,2,1]]],
+  ['Wall on a slab',[[0,0,0,3,3,1],[0,1,1,3,2,3]]],
+  ['Stairs',[[0,0,0,3,3,1],[0,1,1,3,3,2],[0,2,2,3,3,3]]],
+  ['Notched beam seat',[[0,0,0,4,2,1],[0,0,1,1,2,3],[3,0,1,4,2,2]]],
+  ['Cantilever retaining wall',[[0,0,0,5,3,1],[0,1,1,5,2,4]]],
+  ['Stepped footing',[[0,0,0,5,4,1],[1,1,1,4,3,2],[2,1,2,3,3,4]]]];
+const DIRS2=[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]],PSH={'2,1':1,'1,-1':.86,'0,1':.7,'0,-1':.78,'1,1':.64,'2,-1':.5};
+const pcv=$('pcv'),pctx=pcv.getContext('2d'),pfig=$('pfig'),psay=h=>{$('pmsg').innerHTML=h};
+const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const probe2=document.createElement('i');probe2.style.display='none';document.body.append(probe2);
+const cssRGB=v=>{probe2.style.color=`var(${v})`;return(getComputedStyle(probe2).color.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number)};
+function voxFaces(boxes){const cells=new Set();
+  for(const b of boxes)for(let x=b[0];x<b[3];x++)for(let y=b[1];y<b[4];y++)for(let z=b[2];z<b[5];z++)cells.add(x+','+y+','+z);
+  const F=[];for(const k of cells){const c=k.split(',').map(Number);
+    for(const[a,s]of DIRS2){const n=[...c];n[a]+=s;if(cells.has(n.join()))continue;
+      const bb=(a+1)%3,dd=(a+2)%3,pl=c[a]+(s>0?1:0),q=[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>{const p=[0,0,0];p[a]=pl;p[bb]=c[bb]+u;p[dd]=c[dd]+v;return p});
+      const nn=[0,0,0];nn[a]=s;F.push({q,n:nn,sk:a+','+s,c:q.reduce((m,p)=>m.map((v,i)=>v+p[i]/4),[0,0,0])})}}
+  return F}
+function scene(boxes,o){
+  const prs=boxes.map(b=>B(...b)),dim={W:Math.max(...boxes.map(b=>b[3])),D:Math.max(...boxes.map(b=>b[4])),H:Math.max(...boxes.map(b=>b[5]))};
+  const th=o.two?-o.ang*Math.PI/180:0,f=[Math.sin(th),Math.cos(th),0],r=[Math.cos(th),-Math.sin(th),0],d=o.dist;
+  const C=o.two?[dim.W-d*f[0],-d*f[1],o.eye]:[dim.W+1.5,-d,o.eye];
+  const P=p=>{const v=[p[0]-C[0],p[1]-C[1],p[2]-C[2]],Z=dot(v,f);return[d*dot(v,r)/Z,d*v[2]/Z,Z]};
+  const vps=[];for(const u of[[1,0,0],[0,1,0]]){const a=dot(u,f);if(Math.abs(a)>1e-6){const x=d*dot(u,r)/a;if(Math.abs(x)<1e4)vps.push({x,u:u[0]?'x':'y'})}}
+  vps.sort((a,b)=>a.x-b.x);vps.forEach((v,i)=>v.name=vps.length>1?'VP'+(i+1):'VP');
+  const front=(sx,sy)=>{const dir=[f[0]+sx/d*r[0],f[1]+sx/d*r[1],sy/d],m=cast({ray:()=>C,d:dir.map(v=>-v)},0,0,prs);return m.length?m[0].fi:null};
+  const sc={boxes,prs,dim,C,f,r,d,P,vps,front,o};sc.segs=visSegs(sc);return sc}
+function visSegs(sc){const out=[],seen=new Set();
+  for(const pr of sc.prs)for(const[a,b]of pr.edges){const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])*8));let run=null;
+    for(let i=0;i<n;i++){const m=lerp3(a,b,(i+.5)/n),key=m.map(v=>v.toFixed(3)).join();
+      if(seen.has(key)){if(run){out.push(run);run=null}continue}seen.add(key);
+      const p0=sc.P(lerp3(a,b,i/n)),p1=sc.P(lerp3(a,b,(i+1)/n)),pm=sc.P(m),dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypot(dx,dy);
+      if(l<1e-9){if(run){out.push(run);run=null}continue}
+      const nx=-dy/l*.01,ny=dx/l*.01,vis=sc.front(pm[0]+nx,pm[1]+ny)!==sc.front(pm[0]-nx,pm[1]-ny);
+      if(vis){if(run)run[1]=p1;else run=[p0,p1]}else if(run){out.push(run);run=null}}
+    if(run)out.push(run)}
+  return out.map(([a,b])=>[[a[0],a[1]],[b[0],b[1]]])}
+/* given construction for drawing: horizon, VPs, front corner edge; the box (levels 0-1) with unit marks (level 0) */
+const distSeg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return Math.hypot(p[0]-a[0],p[1]-a[1]);const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2));return Math.hypot(a[0]+t*dx-p[0],a[1]+t*dy-p[1])};
+function given(sc,level){
+  const{W,D,H}=sc.dim,pts=[],lines=[],marks=[],P2=p=>{const q=sc.P(p);return[q[0],q[1]]};
+  for(const v of sc.vps)pts.push({p:[v.x,0],kind:'vp',label:v.name});
+  const corner=P2([W,0,0]),top=P2([W,0,H]);pts.push({p:corner,kind:'corner'});
+  for(let z=1;z<=H;z++)pts.push({p:P2([W,0,z]),kind:'htick',k:z});
+  lines.push([corner,top]);
+  if(!sc.o.two&&level===2){for(let x=0;x<W;x++)pts.push({p:P2([x,0,0]),kind:'wtick',k:W-x});lines.push([P2([0,0,0]),corner])}
+  let box=[];
+  if(level<2){box=scene([[0,0,0,W,D,H]],sc.o).segs;lines.push(...box);
+    for(const x of[0,W])for(const y of[0,D])for(const z of[0,H]){const p=P2([x,y,z]);if(box.some(([a,b])=>distSeg(p,a,b)<1e-6))pts.push({p,kind:'bv'})}
+    if(level===0){const cand=[];
+      for(let x=1;x<W;x++)for(const y of[0,D])for(const z of[0,H])cand.push([x,y,z]);
+      for(let y=1;y<D;y++)for(const x of[0,W])for(const z of[0,H])cand.push([x,y,z]);
+      for(let z=1;z<H;z++)for(const x of[0,W])for(const y of[0,D])cand.push([x,y,z]);
+      for(const c of cand){const p=P2(c);if(box.some(([a,b])=>distSeg(p,a,b)<1e-6)){marks.push(p);pts.push({p,kind:'mark'})}}}}
+  return{pts,lines,box,marks,corner,top,g:corner[1]}}
+const PE={view:'explore',
+  ex:{eye:6,dist:9,ang:35,hz:true,rays:false,oi:6},
+  fd:{two:true,lines:[],marks:[],pen:'ext',undo:[],start:null,cur:null,ans:false,done:false,sc:null},
+  dr:{level:0,two:true,high:true,lines:[],undo:[],start:null,cur:null,pen:'obj',fb:null,ans:false,guide:false,step:0,hideCon:false,ansUsed:false,lastCheck:null,no:0,sc:null}};
+let PT=null;
+const pT=([x,y])=>[PT.ox+x*PT.k,PT.oy-y*PT.k],pF=(x,y)=>[(x-PT.ox)/PT.k,(PT.oy-y)/PT.k];
+function pSize(){const w=pfig.clientWidth,h=pfig.clientHeight;if(!w)return null;const dpr=devicePixelRatio||1;
+  if(pcv.width!==Math.round(w*dpr)||pcv.height!==Math.round(h*dpr)){pcv.width=Math.round(w*dpr);pcv.height=Math.round(h*dpr)}
+  pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,w,h);pctx.lineCap='round';return{w,h}}
+function fitTo(b,w,h,m){const k=Math.min((w-2*m)/(b[1]-b[0]),(h-2*m)/(b[3]-b[2]));PT={k,w,h,ox:w/2-k*(b[0]+b[1])/2,oy:h/2+k*(b[2]+b[3])/2}}
+function objBounds(sc){const xs=[],ys=[];for(const b of sc.boxes)for(const x of[b[0],b[3]])for(const y of[b[1],b[4]])for(const z of[b[2],b[5]]){const p=sc.P([x,y,z]);xs.push(p[0]);ys.push(p[1])}
+  return[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]}
+const inkC=()=>getComputedStyle(document.body).color,inkA=a=>inkC().replace('rgb(','rgba(').replace(')',`,${a})`);
+function pline(a,b,col,w,dash){const A=pT(a),Bp=pT(b);pctx.beginPath();pctx.moveTo(A[0],A[1]);pctx.lineTo(Bp[0],Bp[1]);pctx.strokeStyle=col;pctx.lineWidth=w;pctx.setLineDash(dash||[]);pctx.stroke();pctx.setLineDash([])}
+function pfull(a,b,col,w,dash){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,R=4000/PT.k;pline([a[0]-dx/L*R,a[1]-dy/L*R],[a[0]+dx/L*R,a[1]+dy/L*R],col,w,dash)}
+function ptext(t,p,col,align,dy){const P=pT(p);pctx.fillStyle=col;pctx.font='600 13px Barlow,sans-serif';pctx.textAlign=align||'center';pctx.fillText(t,P[0],P[1]+(dy||0))}
+function renderSolid(sc){const base=cssRGB('--concrete'),F=voxFaces(sc.boxes).filter(f=>dot([f.c[0]-sc.C[0],f.c[1]-sc.C[1],f.c[2]-sc.C[2]],f.n)<0);
+  const dd=c=>Math.hypot(c[0]-sc.C[0],c[1]-sc.C[1],c[2]-sc.C[2]);F.sort((a,b)=>dd(b.c)-dd(a.c));
+  for(const f of F){const q=f.q.map(p=>pT(sc.P(p)));pctx.beginPath();q.forEach((p,i)=>i?pctx.lineTo(p[0],p[1]):pctx.moveTo(p[0],p[1]));pctx.closePath();
+    const s=PSH[f.sk];pctx.fillStyle=`rgb(${base[0]*s|0},${base[1]*s|0},${base[2]*s|0})`;pctx.fill();pctx.strokeStyle='rgba(0,0,0,.22)';pctx.lineWidth=1;pctx.stroke()}
+  for(const[a,b]of sc.segs)pline(a,b,'rgba(0,0,0,.55)',1.6)}
+function vpMarker(x,label,col){const w=PT.w,P=pT([x,0]);if(P[1]<0||P[1]>PT.h)return;
+  if(P[0]<14||P[0]>w-14){const ex=Math.max(14,Math.min(w-14,P[0]));pctx.fillStyle=col;pctx.font='600 13px Barlow,sans-serif';pctx.textAlign=P[0]<14?'left':'right';
+    pctx.fillText((P[0]<14?'← ':'')+label+' off the page'+(P[0]>w-14?' →':''),P[0]<14?ex-4:ex+4,P[1]-8);return}
+  pctx.beginPath();pctx.arc(P[0],P[1],5,0,7);pctx.fillStyle=col;pctx.fill();ptext(label,[x,0],col,'center',-10)}
+
+/* ---- 1. explore ---- */
+function drawExplore(){
+  const E=PE.ex,sc=E.sc=scene((E.oi<PO.length?PO[E.oi]:OVER[E.oi-PO.length])[1],{two:true,ang:E.ang,eye:E.eye,dist:E.dist}),S=pSize();if(!S)return;
+  const ob=objBounds(sc),pad=Math.max(ob[1]-ob[0],ob[3]-ob[2])*.5,span=ob[3]-ob[2],y0=Math.min(ob[2],0>ob[2]-span*1.5?0:ob[2]),y1=Math.max(ob[3],0<ob[3]+span*1.5?0:ob[3]);fitTo([ob[0]-pad*1.2,ob[1]+pad*1.2,y0-pad*.5,y1+pad*.5],S.w,S.h,24);
+  const {W,D}=sc.dim;pctx.lineWidth=1;
+  const gl=(a,b)=>{const A=sc.P(a),Bp=sc.P(b);if(A[2]>.3&&Bp[2]>.3)pline(A,Bp,inkA(.12),1)};
+  for(let x=-4;x<=W+4;x++)gl([x,-1,0],[x,D+10,0]);for(let y=-1;y<=D+10;y++)gl([-4,y,0],[W+4,y,0]);
+  renderSolid(sc);
+  if(E.rays)for(const[a,b]of sc.segs)for(const v of sc.vps){const V=[v.x,0],dx=b[0]-a[0],dy=b[1]-a[1],ex=V[0]-a[0],ey=V[1]-a[1];
+    if(Math.abs(dx*ey-dy*ex)<.004*Math.hypot(dx,dy)*Math.hypot(ex,ey)){const far=Math.hypot(V[0]-a[0],V[1]-a[1])<Math.hypot(V[0]-b[0],V[1]-b[1])?a:b;pline(far,V,'rgba(242,106,27,.55)',1.2)}}
+  if(E.hz){const y=pT([0,0])[1];if(y<4)ptext('Horizon is above the picture ↑',pF(S.w/2,18),inkA(.8));else if(y>S.h-4)ptext('Horizon is below the picture ↓',pF(S.w/2,S.h-10),inkA(.8));
+    else{pfull([0,0],[1,0],inkA(.55),1.4,[7,5]);ptext('Horizon = your eye level',pF(10,y-8),inkA(.8),'left')}
+    for(const v of sc.vps)vpMarker(v.x,v.name,'#f26a1b')}
+  $('o-eye').textContent=E.eye.toFixed(1)+' units';$('o-dist').textContent=E.dist.toFixed(1)+' units';$('o-ang').textContent=E.ang+'°';
+  const H=sc.dim.H,size=Math.max(sc.dim.W,sc.dim.D,H),t=[];
+  t.push(E.ang===0?'<b>One-point:</b> the front face is square to you, so only the depth edges run to a vanishing point.':E.ang>=80?'<b>Nearly one-point again:</b> now the side face is square to you.':'<b>Two-point:</b> both sets of horizontal edges run to vanishing points on the horizon.');
+  t.push(E.eye>H?'Your eye is above the object, so you see its top (bird\'s-eye).':E.eye<.8?'Your eye is near the ground (worm\'s-eye): tops disappear and the object looms.':'Your eye is below the top, so the top face is hidden and edges above eye level slope down.');
+  t.push(E.dist<size*1.6?'You\'re very close: the convergence is strong and it looks distorted, like a wide-angle lens.':E.dist>size*5?'You\'re far away: edges are nearly parallel. At infinite distance this becomes a parallel view like isometric.':'Vertical edges always stay vertical here because you\'re looking straight ahead.');
+  psay(t.join(' '))}
+const PRE={one:{ang:0},two:{ang:35},bird:{eye:9},worm:{eye:.5},close:{dist:4},far:{dist:28}};
+function syncSliders(){const E=PE.ex;$('r-eye').value=E.eye;$('r-dist').value=E.dist;$('r-ang').value=E.ang}
+for(const[id,k]of[['r-eye','eye'],['r-dist','dist'],['r-ang','ang']])$(id).addEventListener('input',e=>{PE.ex[k]=+e.target.value;drawExplore()});
+
+/* ---- 2. find the vanishing points ---- */
+const OVER=[
+  ['Pedestrian bridge',[[0,0,0,1,2,3],[5,0,0,6,2,3],[0,0,3,6,2,4]]],
+  ['Sign gantry',[[0,0,0,1,1,4],[5,0,0,6,1,4],[0,0,4,6,1,5]]],
+  ['Elevated water tank',[[0,0,0,1,1,3],[2,0,0,3,1,3],[0,2,0,1,3,3],[2,2,0,3,3,3],[0,0,3,3,3,5]]],
+  ['Bridge pier and cap',[[1,0,0,2,2,3],[0,0,3,3,2,4]]]];
+const FKINDS=['bird','over','worm','bird','level','over','worm','bird'];
+function newFind(){const F=PE.fd,kind=FKINDS[(F.k=(F.k||0)+1)%FKINDS.length],src=kind==='over'?OVER:PO,ob=src[rnd(src.length)],o=ob[1],H=Math.max(...o.map(b=>b[5]));
+  const eye=kind==='bird'?H+2+rnd(4):kind==='worm'?.3+rnd(4)/10:kind==='over'?1.2+rnd(5)/10:Math.max(.8,Math.round(H*5)/10);F.kind=kind;
+  F.sc=scene(o,{two:F.two,ang:25+rnd(41),eye,dist:7+rnd(4)});Object.assign(F,{lines:[],marks:[],undo:[],start:null,ans:false,done:false,fb:null,ansUsed:false});
+  setPress('p-fans',false);setFTool('ext');psay(`Find ${F.two?'both vanishing points':'the vanishing point'}. Click two corners on the same edge to extend it. Where extended edges meet, switch to <b>Mark a vanishing point</b> and click there.`);drawFind()}
+function fVerts(){const F=PE.fd,v=[];for(const s of F.sc.segs)for(const p of s)if(!v.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<1e-6))v.push(p);return v}
+function lineX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-12)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den;return[a[0]+t*r[0],a[1]+t*r[1]]}
+function fCross(){const L=PE.fd.lines,out=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=lineX(L[i].a,L[i].b,L[j].a,L[j].b);if(x)out.push(x)}return out}
+function drawFind(){const F=PE.fd;if(!F.sc)return newFind();const sc=F.sc,S=pSize();if(!S)return;
+  const ob=objBounds(sc),xs=[ob[0],ob[1],...sc.vps.map(v=>v.x)],ys=[ob[2],ob[3],0];fitTo([Math.min(...xs)-.8,Math.max(...xs)+.8,Math.min(...ys)-1,Math.max(...ys)+1],S.w,S.h,28);
+  renderSolid(sc);
+  if(F.ans||F.done){pfull([0,0],[1,0],'rgba(63,125,242,.8)',1.6,[7,5]);for(const v of sc.vps){vpMarker(v.x,v.name,'#3f7df2');if(F.ans)for(const[a,b]of sc.segs){const dx=b[0]-a[0],dy=b[1]-a[1],ex=v.x-a[0],ey=-a[1];if(Math.abs(dx*ey-dy*ex)<.004*Math.hypot(dx,dy)*Math.hypot(ex,ey))pline(a,[v.x,0],'rgba(63,125,242,.45)',1.2)}}}
+  for(const l of F.lines)pfull(l.a,l.b,'rgba(242,106,27,.85)',1.5);
+  const tol=14/PT.k;
+  for(const m of F.marks){const P=pT(m.p);pctx.beginPath();pctx.arc(P[0],P[1],7,0,7);pctx.strokeStyle=m.ok==null?inkC():m.ok?'#1f9d55':'#d8352a';pctx.lineWidth=2.5;pctx.stroke();
+    pctx.beginPath();pctx.moveTo(P[0]-11,P[1]);pctx.lineTo(P[0]+11,P[1]);pctx.moveTo(P[0],P[1]-11);pctx.lineTo(P[0],P[1]+11);pctx.lineWidth=1.5;pctx.stroke()}
+  if(F.pen==='ext'){pctx.fillStyle=inkA(.8);for(const v of fVerts()){const P=pT(v);pctx.beginPath();pctx.arc(P[0],P[1],2.6,0,7);pctx.fill()}}
+  if(F.start){const s=pT(F.start);pctx.beginPath();pctx.arc(s[0],s[1],6,0,7);pctx.fillStyle='#f26a1b';pctx.fill();if(F.cur){pctx.beginPath();pctx.moveTo(s[0],s[1]);pctx.lineTo(F.cur[0],F.cur[1]);pctx.strokeStyle=inkA(.45);pctx.setLineDash([4,4]);pctx.lineWidth=2;pctx.stroke();pctx.setLineDash([])}}
+  void tol}
+function setFTool(t){PE.fd.pen=t;setPress('p-fext',t==='ext');setPress('p-fmark',t==='mark')}
+function findCheck(){const F=PE.fd,sc=F.sc,tol=16/PT.k;if(!F.marks.length){psay('Mark at least one vanishing point first.');return}
+  F.marks.forEach(m=>m.ok=sc.vps.some(v=>Math.hypot(m.p[0]-v.x,m.p[1])<tol));
+  const found=sc.vps.filter(v=>F.marks.some(m=>Math.hypot(m.p[0]-v.x,m.p[1])<tol));
+  if(found.length===sc.vps.length){F.done=true;const e=sc.o.eye,H=sc.dim.H;
+    psay(`<b>Found ${sc.vps.length>1?'both':'it'}.</b> The line through ${sc.vps.length>1?'them':'it'} is the horizon, which is always at the viewer's eye level. Here the eye is ${+e.toFixed(1)} units up, ${e>H?'above the top of the object, which is why you can see its top':F.kind==='over'?'below the raised part, which is why you can see its underside':e<1?'close to the ground (a worm\'s-eye view), so almost everything is above the horizon and you look up at it':'partway up the object, so edges above the horizon slope down to it and edges below slope up'}.`)}
+  else psay(`${found.length} of ${sc.vps.length} found. Green marks are right, red ones are off. Extend longer edges: short edges give wobbly crossings.`);drawFind()}
+
+/* ---- 3. draw in perspective ---- */
+function newDraw(){const D=PE.dr,i=D.no<PO.length?D.no:rnd(PO.length),o=PO[i][1],H=Math.max(...o.map(b=>b[5]));D.no++;D.name=PO[i][0];
+  D.sc=scene(o,{two:D.two,ang:pick([30,45,60]),eye:D.high?H+3:1.5,dist:8});D.g=given(D.sc,D.level);
+  Object.assign(D,{lines:[],undo:[],start:null,fb:null,ans:false,ansUsed:false,boxUsed:false,lastCheck:null,hideCon:false});setPress('p-dans',false);
+  const{W,D:Dp,H:Hh}=D.sc.dim;$('pdim').textContent=`${D.name}: ${W} wide × ${Dp} deep × ${Hh} tall. The orange corner is the front-right bottom corner.`;drawObjThumb();
+  const nm=D.name.toLowerCase();
+  if(D.guide)setPStep(0);else psay([`Draw the ${nm} inside the gray box. The dots mark each unit, and they bunch up toward the back. Lines snap straight up, toward a vanishing point, or to points and crossings.`,
+    `Draw the ${nm} inside the gray box. No unit marks this time: find middles with diagonals and judge the rest by eye.`,
+    D.two?`Only the front edge is given (${Hh} tall). Draw toward VP1 and VP2, judge the width (${W}) and depth (${Dp}) by eye, then carve the object. Proportions within about 15% count as right.`
+      :`The front face is true size: use the ticks. Draw toward the VP and judge the depth (${Dp}) by eye, then carve the object. Proportions within about 15% count as right.`][D.level]);drawDraw()}
+function drawObjThumb(){const cv=$('pobj'),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const boxes=PE.dr.sc.boxes,base=cssRGB('--concrete');
+  const I=p=>[A30*(p[0]+p[1]),(p[1]-p[0])/2+p[2]],F=voxFaces(boxes).filter(f=>f.n[0]-f.n[1]+f.n[2]>0);F.sort((a,b)=>(a.c[0]-a.c[1]+a.c[2])-(b.c[0]-b.c[1]+b.c[2]));
+  const ps=F.flatMap(f=>f.q.map(I)),x0=Math.min(...ps.map(p=>p[0])),x1=Math.max(...ps.map(p=>p[0])),y0=Math.min(...ps.map(p=>p[1])),y1=Math.max(...ps.map(p=>p[1]));
+  const k=Math.min((w-24)/(x1-x0),(h-20)/(y1-y0)),T=p=>{const q=I(p);return[w/2+(q[0]-(x0+x1)/2)*k,h/2-(q[1]-(y0+y1)/2)*k]};
+  for(const f of F){c.beginPath();f.q.map(T).forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();const s=PSH[f.sk];c.fillStyle=`rgb(${base[0]*s|0},${base[1]*s|0},${base[2]*s|0})`;c.fill();c.strokeStyle='rgba(0,0,0,.3)';c.stroke()}
+  const{W}=PE.dr.sc.dim,P=T([W,0,0]);c.beginPath();c.arc(P[0],P[1],5,0,7);c.strokeStyle='#f26a1b';c.lineWidth=2.5;c.stroke()}
+function segX(a,b,c,d){const x=lineX(a,b,c,d);if(!x)return null;const on=(p,q)=>{const t=Math.abs(q[0]-p[0])>Math.abs(q[1]-p[1])?(x[0]-p[0])/(q[0]-p[0]):(x[1]-p[1])/(q[1]-p[1]);return t>-1e-6&&t<1+1e-6};return on(a,b)&&on(c,d)?x:null}
+function dLines(){const D=PE.dr;return D.lines.filter(l=>!(l.pen==='con'&&D.hideCon)).map(l=>[l.a,l.b]).concat(D.g.lines)}
+function dSnaps(){const D=PE.dr,pts=D.g.pts.map(p=>p.p),L=dLines();
+  for(const l of D.lines)if(!(l.pen==='con'&&D.hideCon))pts.push(l.a,l.b);
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=segX(L[i][0],L[i][1],L[j][0],L[j][1]);if(x)pts.push(x)}return pts}
+const near=(pts,p,tol)=>{let best=null,bd=tol;for(const q of pts){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best=q}}return best};
+function dResolve(s,c){const D=PE.dr,tol=12/PT.k,pts=dSnaps(),sn=near(pts,c,tol);if(sn)return{p:sn};
+  const dirs=[[0,1]];if(!D.sc.o.two)dirs.push([1,0]);for(const v of D.sc.vps){const dx=v.x-s[0],dy=-s[1],L=Math.hypot(dx,dy);if(L>1e-6)dirs.push([dx/L,dy/L])}
+  let best=null,bd=10/PT.k;for(const u of dirs){const t=(c[0]-s[0])*u[0]+(c[1]-s[1])*u[1],q=[s[0]+u[0]*t,s[1]+u[1]*t],pd=Math.hypot(c[0]-q[0],c[1]-q[1]);if(pd<bd&&Math.abs(t)>1e-3){bd=pd;best={u,q}}}
+  if(!best)return null;const far=[s[0]+best.u[0]*1e3,s[1]+best.u[1]*1e3],back=[s[0]-best.u[0]*1e3,s[1]-best.u[1]*1e3],xs=[];
+  for(const[a,b]of dLines()){const x=segX(back,far,a,b);if(x)xs.push(x)}for(const p of pts){const t=(p[0]-s[0])*best.u[0]+(p[1]-s[1])*best.u[1];if(Math.hypot(p[0]-s[0]-best.u[0]*t,p[1]-s[1]-best.u[1]*t)<1e-6)xs.push(p)}
+  const x2=near(xs,best.q,tol);return{p:x2||best.q}}
+const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6;
+const LVN2=['Box with unit marks','Box only','Front edge only'];
+function lineKind(a,b,sc){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)return'up';if(Math.abs(dx)/L<.006)return'up';if(!sc.o.two&&Math.abs(dy)/L<.006)return'across';
+  for(const v of sc.vps){const o=Math.hypot(v.x-a[0],a[1])>Math.hypot(v.x-b[0],b[1])?a:b,ex=v.x-o[0],ey=-o[1],E=Math.hypot(ex,ey);if(E<1e-9||Math.abs(dx*ey-dy*ex)/(L*E)<.006)return v.name}return null}
+function camP(W,o){const th=o.two?-o.ang*Math.PI/180:0,f=[Math.sin(th),Math.cos(th),0],r=[Math.cos(th),-Math.sin(th),0],d=o.dist,C=o.two?[W-d*f[0],-d*f[1],o.eye]:[W+1.5,-d,o.eye];
+  return p=>{const v=[p[0]-C[0],p[1]-C[1],p[2]-C[2]],Z=dot(v,f);return[d*dot(v,r)/Z,d*v[2]/Z]}}
+const scaleBoxes=(bx,sx,sy)=>bx.map(b=>[b[0]*sx,b[1]*sy,b[2],b[3]*sx,b[4]*sy,b[5]]);
+function fitScale(D,obj){const sc=D.sc,free=D.level===2,R=[];for(let s=.5;s<=1.801;s+=.05)R.push(+s.toFixed(2));
+  const SX=free&&sc.o.two?R:[1],SY=free?R:[1],sp=6/PT.k,cap=30/PT.k,smp=[];
+  for(const[a,b]of obj){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/sp));for(let i=0;i<=m;i++)smp.push([a[0]+(b[0]-a[0])*i/m,a[1]+(b[1]-a[1])*i/m])}
+  let best={sx:1,sy:1,e:Infinity};
+  for(const sx of SX)for(const sy of SY){const bx=scaleBoxes(sc.boxes,sx,sy),P=camP(sc.dim.W*sx,sc.o),E=[];
+    for(const b of bx){const c=[];for(const x of[b[0],b[3]])for(const y of[b[1],b[4]])for(const z of[b[2],b[5]])c.push(P([x,y,z]));
+      for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const di=i^j;if(di===1||di===2||di===4)E.push([c[i],c[j]])}}
+    let e=0;for(const p of smp){let m=cap;for(const[a,b2]of E){const d=distSeg(p,a,b2);if(d<m)m=d}e+=m}
+    e+=(Math.abs(sx-1)+Math.abs(sy-1))*1e-6;if(e<best.e)best={sx,sy,e}}
+  return best}
+function drawDraw(){const D=PE.dr;if(!D.sc)return newDraw();const sc=D.sc,G2=D.g,S=pSize();if(!S)return;
+  const ob=objBounds(sc),wb=ob[1]-ob[0],xs=[ob[0]-wb*.3,ob[1]+wb*.3,...sc.vps.map(v=>v.x)],ys=[ob[2],ob[3],0];fitTo([Math.min(...xs)-.6,Math.max(...xs)+.6,Math.min(...ys)-.8,Math.max(...ys)+.7],S.w,S.h,22);
+  pfull([0,0],[1,0],inkA(.45),1.3,[7,5]);{const hy=pT([0,0])[1],mk=sc.vps.map(v=>pT([v.x,0])[0]),hx=[.5,.35,.65,.2,.8].map(f=>S.w*f).sort((a,b)=>Math.min(...mk.map(m=>Math.abs(m-b)))-Math.min(...mk.map(m=>Math.abs(m-a))))[0];ptext('Horizon (eye level)',pF(hx,hy-10),inkA(.7),'center')}
+  for(const v of sc.vps){const P=pT([v.x,0]);pctx.beginPath();pctx.arc(P[0],P[1],5.5,0,7);pctx.fillStyle='#f26a1b';pctx.fill();ptext(v.name,[v.x,0],'#f26a1b','center',-11)}
+  for(const[a,b]of G2.lines)pline(a,b,inkA(G2.box.length?.42:.6),G2.box.length?1.8:1.4);
+  for(const p of G2.marks){const P=pT(p);pctx.beginPath();pctx.arc(P[0],P[1],3,0,7);pctx.fillStyle=inkA(.75);pctx.fill()}
+  for(const p of G2.pts){if(p.kind==='htick'||p.kind==='wtick'){const P=pT(p.p);pctx.beginPath();if(p.kind==='htick'){pctx.moveTo(P[0]-5,P[1]);pctx.lineTo(P[0]+5,P[1])}else{pctx.moveTo(P[0],P[1]-5);pctx.lineTo(P[0],P[1]+5)}pctx.strokeStyle=inkA(.7);pctx.lineWidth=2;pctx.stroke()}}
+  const cP=pT(G2.corner);pctx.beginPath();pctx.arc(cP[0],cP[1],6.5,0,7);pctx.strokeStyle='#f26a1b';pctx.lineWidth=2.5;pctx.stroke();
+  if(D.ans)for(const[a,b]of sc.segs)pline(a,b,'rgba(63,125,242,.5)',6);
+  for(const l of D.lines)if(l.pen==='con'&&!D.hideCon)pline(l.a,l.b,inkA(.35),1.3);
+  if(D.pen==='del'&&D.hl>=0&&D.lines[D.hl]){const l=D.lines[D.hl];pline(l.a,l.b,'rgba(216,53,42,.35)',9)}
+  if(D.fb){for(const r of D.fb.runs)pline(r.a,r.b,r.c,r.w,r.dash)}else for(const l of D.lines)if(l.pen==='obj')pline(l.a,l.b,inkC(),2.6);
+  if(D.start){const s=pT(D.start);pctx.beginPath();pctx.arc(s[0],s[1],5,0,7);pctx.fillStyle=D.pen==='obj'?inkC():inkA(.5);pctx.fill();
+    if(D.cur){const c=pF(...D.cur),r=dResolve(D.start,c),e=r?pT(r.p):D.cur;pctx.beginPath();pctx.moveTo(s[0],s[1]);pctx.lineTo(e[0],e[1]);pctx.strokeStyle=r?inkA(.5):'rgba(216,53,42,.5)';pctx.lineWidth=2;pctx.setLineDash([4,4]);pctx.stroke();pctx.setLineDash([])}}}
+function drawCheck(){const D=PE.dr,sc=D.sc,objL=D.lines.filter(l=>l.pen==='obj');if(!objL.length){psay('Nothing drawn with the object pen yet. Construction lines don\'t get checked.');return}
+  const obj=objL.map(l=>[l.a,l.b]),bad=obj.filter(([a,b])=>!lineKind(a,b,sc));
+  const fit=fitScale(D,obj.filter(([a,b])=>lineKind(a,b,sc))),fsc=fit.sx===1&&fit.sy===1?sc:scene(scaleBoxes(sc.boxes,fit.sx,fit.sy),sc.o);
+  const ob=objBounds(fsc),tol=Math.max(8,.045*Math.hypot(ob[1]-ob[0],ob[3]-ob[2])*PT.k)/PT.k,sp=4/PT.k,ans=fsc.segs,runs=[];
+  const cov=(segs,p,u)=>segs.some(([a,b])=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return false;const t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;if(t<-.03||t>1.03)return false;
+    if(Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)>tol)return false;return Math.abs((dx*u[1]-dy*u[0])/Math.sqrt(L2))<.25});
+  const walk=(segs,others,yes,no,dash,w,force)=>{let n=0,ok=0;for(const[a,b]of segs){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)continue;const u=[dx/L,dy/L],m=Math.max(1,Math.round(L/sp));
+    for(let i=0;i<m;i++){const p0=[a[0]+dx*i/m,a[1]+dy*i/m],p1=[a[0]+dx*(i+1)/m,a[1]+dy*(i+1)/m],c=!force&&cov(others,[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],u);n++;if(c)ok++;
+      const col=c?yes:no;if(col){const last=runs[runs.length-1];if(last&&last.c===col&&i>0&&Math.hypot(last.b[0]-p0[0],last.b[1]-p0[1])<1e-9)last.b=p1;else runs.push({a:p0,b:p1,c:col,w,dash:c?null:dash})}}}return{n,ok}};
+  const good=obj.filter(([a,b])=>lineKind(a,b,sc));
+  const A=walk(ans,good,null,'#f28a1b',[6,5],3),Sx=walk(good,ans,'#1f9d55','#d8352a',null,3.2);walk(bad,[],null,'#d8352a',null,3.2,true);
+  D.fb={runs};D.start=null;const pct=Math.round(100*A.ok/A.n),extra=Sx.n-Sx.ok,dims=sc.dim,props=[];
+  if(D.level===2){const px=Math.round((fit.sx-1)*100),py=Math.round((fit.sy-1)*100);
+    if(sc.o.two&&Math.abs(px)>=15)props.push(`about ${Math.abs(px)}% too ${px>0?'wide':'narrow'}`);if(Math.abs(py)>=15)props.push(`about ${Math.abs(py)}% too ${py>0?'deep':'shallow'}`)}
+  const perfect=!bad.length&&pct>=90&&extra<=3&&!props.length;
+  D.lastCheck={pct,bad:bad.length,props:props.join(' and '),sig:JSON.stringify(D.lines),fit};
+  if(perfect)psay(`<b>That's it.</b> Every line runs straight up${sc.o.two?'':', straight across'} or to its vanishing point${D.level===2?', and the proportions look right':''}. Try another object or level.`);
+  else{const t=[];if(bad.length)t.push(`${bad.length} object line${bad.length>1?'s don\'t':' doesn\'t'} run straight up${sc.o.two?'':', across'} or toward a vanishing point (red). Use the construction pen for diagonals.`);
+    if(props.length)t.push(`For a ${dims.W} × ${dims.D} × ${dims.H} object your box looks ${props.join(' and ')}. Far edges look shorter than they are, so trust the perspective.`);
+    else if(D.level===2)t.push('Proportions look good.');
+    t.push(`<b>${pct}%</b> of the visible edges match${pct<90?' (orange dashes are missing)':''}${extra>3?', and red parts aren\'t visible edges':''}.`);
+    psay(t.join(' ')+' The colors clear when you draw again.')}
+  drawDraw()}
+function boxForMe(){const D=PE.dr,sc=D.sc,{W,D:Dp,H}=sc.dim;D.undo.push(JSON.stringify(D.lines));
+  for(const[a,b]of scene([[0,0,0,W,Dp,H]],sc.o).segs)D.lines.push({a,b,pen:'con'});D.fb=null;D.boxUsed=true;
+  psay('Box drawn with construction lines at the true size. Compare it with your estimate, then carve the object with the object pen.');drawDraw()}
+const PSTEPS=[
+  [()=>'<b>1. Read the box.</b> The gray box is the object\'s overall size. The dots mark each unit: see how they bunch up toward the back. That\'s foreshortening.',
+   ()=>'<b>2. Find middles if you need them.</b> With the construction pen, cross a face corner to corner. The crossing is its center; draw through it straight up or toward a vanishing point.',
+   ()=>'<b>3. Carve.</b> With the object pen, draw the object\'s visible edges inside the box. Use the unit dots to place steps and notches.',
+   ()=>'<b>4. Clean up.</b> Hide the construction lines and check.'],
+  [()=>'<b>1. Read the box.</b> The gray box is the object\'s overall size. This time there are no unit marks.',
+   ()=>'<b>2. Find middles with diagonals.</b> With the construction pen, cross a face corner to corner. The crossing is its center. Cross a half again to find quarters. For thirds, judge by eye.',
+   ()=>'<b>3. Carve.</b> With the object pen, draw the visible edges, straight up or toward a vanishing point.',
+   ()=>'<b>4. Clean up.</b> Hide the construction lines and check.'],
+  [()=>PE.dr.two?'<b>1. Box it in.</b> With the construction pen, draw from the bottom and the top of the front edge toward VP1 and VP2.':'<b>1. Front face.</b> The front face is true size. Draw it with the object pen using the ticks along the bottom and up the corner.',
+   ()=>{const d=PE.dr.sc.dim;return PE.dr.two?`<b>2. Judge width and depth.</b> The front edge is ${d.H} tall. Stop the bottom lines where the box should end: ${d.W} wide toward VP1, ${d.D} deep toward VP2. Far edges look shorter than they are. Draw verticals there and close the top toward the opposite vanishing points.`:`<b>2. Judge depth.</b> Draw from the front corners toward the VP and stop where it looks ${d.D} deep (the front is ${d.W} wide). Back edges stay horizontal and vertical.`},
+   ()=>'<b>3. Carve.</b> Find middles with diagonals and judge the rest by eye. Draw the visible edges with the object pen.',
+   ()=>'<b>4. Clean up.</b> Hide the construction lines and check. Proportions within about 15% count as right.']];
+function setPStep(s){const D=PE.dr;D.step=s;const list=PSTEPS[D.level];
+  $('psteps').innerHTML=list.map((f,i)=>`<li data-ps="${i}" class="${i===s?'on':''}">${f().replace(/<b>(.*?)<\/b>.*/,'<b>$1</b>')}<span class="b">${D.level===2&&i===1?'<button data-a="p-boxdraw">Show the true box</button>':''}${i<3?'<button data-a="p-next">Next step</button>':`<button class="tog" data-a="p-hidecon" aria-pressed="${D.hideCon}">Hide construction lines</button>`}</span></li>`).join('');
+  setPPen(D.level===2?(D.two?(s<2?'con':'obj'):(s===0?'obj':s===1?'con':'obj')):(s===1?'con':'obj'));psay(list[s]());drawDraw()}
+function setPPen(p){PE.dr.pen=p;PE.dr.start=null;PE.dr.hl=-1;setPress('p-pobj',p==='obj');setPress('p-pcon',p==='con');setPress('p-pdel',p==='del');pcv.style.cursor=p==='del'?'pointer':'';if(PE.dr.sc)drawDraw()}
+function pNearLine(c){const D=PE.dr;let best=-1,bd=10/PT.k;D.lines.forEach((l,i)=>{if(l.pen==='con'&&D.hideCon)return;const d=distSeg(c,l.a,l.b);if(d<bd){bd=d;best=i}});return best}
+/* pointer handling on the perspective canvas */
+pcv.addEventListener('pointerdown',e=>{if(!PT)return;const r=pcv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=pF(x,y);
+  if(PE.view==='find'){const F=PE.fd;
+    if(F.pen==='ext'){const v=near(fVerts(),c,12/PT.k);
+      if(v){if(!F.start)F.start=v;else if(v!==F.start){F.undo.push(JSON.stringify([F.lines,F.marks]));F.lines.push({a:F.start,b:v});F.start=null}}
+      else if(F.start)F.start=null;
+      else{const i=F.lines.findIndex(l=>{const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1];return Math.abs((c[0]-l.a[0])*dy-(c[1]-l.a[1])*dx)/Math.hypot(dx,dy)<8/PT.k});if(i>=0){F.undo.push(JSON.stringify([F.lines,F.marks]));F.lines.splice(i,1)}}}
+    else{F.undo.push(JSON.stringify([F.lines,F.marks]));const old=F.marks.findIndex(m=>Math.hypot(m.p[0]-c[0],m.p[1]-c[1])<10/PT.k);
+      if(old>=0)F.marks.splice(old,1);else{const x=near(fCross(),c,14/PT.k);F.marks.push({p:x||c});if(F.marks.length>F.sc.vps.length)F.marks.shift()}}
+    F.done=false;drawFind();return}
+  if(PE.view!=='draw')return;const D=PE.dr,tol=12/PT.k;
+  if(D.pen==='del'){const i=pNearLine(c);if(i>=0){D.undo.push(JSON.stringify(D.lines));D.lines.splice(i,1);D.fb=null;D.hl=-1}drawDraw();return}
+  if(!D.start){const s=near(dSnaps(),c,tol);if(s){D.start=s}
+    else{const i=D.lines.findIndex(l=>{if(l.pen==='con'&&D.hideCon)return false;const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],L2=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((c[0]-l.a[0])*dx+(c[1]-l.a[1])*dy)/L2));return Math.hypot(l.a[0]+t*dx-c[0],l.a[1]+t*dy-c[1])<8/PT.k});
+      if(i>=0){D.undo.push(JSON.stringify(D.lines));D.lines.splice(i,1);D.fb=null}else psay('Start a line on a marked point: a vanishing point, the orange corner, a tick or dot, a line end, or a place where two lines cross. To remove a line, use the Eraser.')}}
+  else{const res=dResolve(D.start,c);
+    if(!res)psay('Lines run straight up'+(D.sc.o.two?'':', straight across')+', toward a vanishing point, or end on a marked point. Move closer to one of those.');
+    else if(Math.hypot(res.p[0]-D.start[0],res.p[1]-D.start[1])<1e-6)D.start=null;
+    else{D.undo.push(JSON.stringify(D.lines));D.lines.push({a:D.start,b:res.p,pen:D.pen});D.fb=null;
+      if(D.pen==='obj'&&!lineKind(D.start,res.p,D.sc))psay('That line doesn\'t run straight up or toward a vanishing point. That\'s fine for a construction line, but object edges should.');
+      D.start=res.p}}
+  drawDraw()});
+pcv.addEventListener('pointermove',e=>{if(!PT)return;const r=pcv.getBoundingClientRect();
+  if(PE.view==='find'&&PE.fd.start){PE.fd.cur=[e.clientX-r.left,e.clientY-r.top];drawFind()}
+  if(PE.view==='draw'&&PE.dr.pen==='del'){const i=pNearLine(pF(e.clientX-r.left,e.clientY-r.top));if(i!==PE.dr.hl){PE.dr.hl=i;drawDraw()}return}
+  if(PE.view==='draw'&&PE.dr.start){PE.dr.cur=[e.clientX-r.left,e.clientY-r.top];drawDraw()}});
+function setPView(v){PE.view=v;document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pv===v));
+  for(const n of['explore','find','draw'])$('pc-'+n).hidden=n!==v;$('pguide').hidden=!(v==='draw'&&PE.dr.guide);
+  $('phint').textContent={explore:'Move the sliders and watch the horizon and vanishing points.',find:'Click two corners on one edge to extend it.',draw:'Start on a marked point. Lines snap up, toward a vanishing point, or to crossings. Esc stops a chain. Eraser removes lines.'}[v];
+  pDraw();if(v==='draw'&&PE.dr.guide)setPStep(PE.dr.step)}
+function pDraw(){if(document.body.dataset.mode!=='perspective')return;if(PE.view==='explore')drawExplore();else if(PE.view==='find')drawFind();else{drawDraw();drawObjThumb()}}
+Object.assign(ACT2,{
+  'p-pre':b=>{Object.assign(PE.ex,PRE[b.dataset.v]);syncSliders();drawExplore()},
+  'p-hz':()=>{PE.ex.hz=!PE.ex.hz;setPress('p-hz',PE.ex.hz);drawExplore()},'p-rays':()=>{PE.ex.rays=!PE.ex.rays;setPress('p-rays',PE.ex.rays);drawExplore()},
+  'p-exnew':()=>{PE.ex.oi=(PE.ex.oi+1)%(PO.length+OVER.length);drawExplore()},
+  'p-fone':()=>{PE.fd.two=false;setPress('p-fone',true);setPress('p-ftwo',false);newFind()},'p-ftwo':()=>{PE.fd.two=true;setPress('p-fone',false);setPress('p-ftwo',true);newFind()},
+  'p-fnew':newFind,'p-fext':()=>setFTool('ext'),'p-fmark':()=>{setFTool('mark');PE.fd.start=null;drawFind()},'p-fcheck':findCheck,
+  'p-fundo':()=>{const F=PE.fd;if(F.undo.length){[F.lines,F.marks]=JSON.parse(F.undo.pop());F.done=false;drawFind()}},
+  'p-fclear':()=>{const F=PE.fd;F.undo.push(JSON.stringify([F.lines,F.marks]));F.lines=[];F.marks=[];F.done=false;drawFind()},
+  'p-fans':()=>{PE.fd.ans=!PE.fd.ans;if(PE.fd.ans)PE.fd.ansUsed=true;setPress('p-fans',PE.fd.ans);drawFind()},
+  'p-done':()=>{PE.dr.two=false;setPress('p-done',true);setPress('p-dtwo',false);newDraw()},'p-dtwo':()=>{PE.dr.two=true;setPress('p-done',false);setPress('p-dtwo',true);newDraw()},
+  'p-lv':b=>{PE.dr.level=+b.dataset.v;document.querySelectorAll('[data-a=p-lv]').forEach(x=>x.setAttribute('aria-pressed',x===b));newDraw()},
+  'p-dhigh':()=>{PE.dr.high=!PE.dr.high;setPress('p-dhigh',PE.dr.high);newDraw()},'p-dnew':newDraw,
+  'p-pobj':()=>setPPen('obj'),'p-pcon':()=>setPPen('con'),'p-pdel':()=>{setPPen('del');psay('Eraser: click a line to remove it. Pick a pen again to keep drawing.')},'p-dcheck':drawCheck,
+  'p-dundo':()=>{const D=PE.dr;if(D.undo.length){D.lines=JSON.parse(D.undo.pop());D.fb=null;D.start=null;drawDraw()}},
+  'p-dclear':()=>{const D=PE.dr;D.undo.push(JSON.stringify(D.lines));D.lines=[];D.fb=null;D.start=null;drawDraw()},
+  'p-dans':()=>{const D=PE.dr;D.ans=!D.ans;if(D.ans)D.ansUsed=true;setPress('p-dans',D.ans);drawDraw()},
+  'p-dguide':()=>{const D=PE.dr;D.guide=!D.guide;setPress('p-dguide',D.guide);$('pguide').hidden=!D.guide;if(D.guide)setPStep(0);else psay('Guide off.')},
+  'p-next':()=>setPStep(Math.min(3,PE.dr.step+1)),'p-boxdraw':boxForMe,
+  'p-hidecon':()=>{const D=PE.dr;D.hideCon=!D.hideCon;setPress('p-hidecon',D.hideCon);drawDraw()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){setPView(b.dataset.pv);return}const li=e.target.closest('#psteps li');if(li&&!e.target.closest('button'))setPStep(+li.dataset.ps)});
+addEventListener('keydown',e=>{if(document.body.dataset.mode!=='perspective'||!$('saveOv').hidden)return;
+  if(e.key==='Escape'){PE.dr.start=null;PE.fd.start=null;pDraw()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();ACT2[PE.view==='find'?'p-fundo':'p-dundo']()}});
+new ResizeObserver(()=>pDraw()).observe(pfig);
+syncSliders();
+window.__ppPx=k=>{const D=PE.dr,f=k==='corner'?D.g.corner:k==='top'?D.g.top:[D.sc.vps.find(v=>v.name===k).x,0];const r=pcv.getBoundingClientRect(),P=pT(f);return[r.left+P[0],r.top+P[1]]};
+
 /* ---------- save image + start over ---------- */
 const LVN={easy:'Warm-up',medium:'Read the drawings',hard:'Expert sheet'},SKN=['Starter','Building','Challenge'];
 function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);crypto.getRandomValues(r);const s=[...r].map(v=>A[v%A.length]).join('');return s.slice(0,3)+'-'+s.slice(3)}
@@ -766,13 +1124,24 @@ function makeImage(name){
   x.save();x.beginPath();x.rect(0,136,W,H-136);x.clip();x.globalAlpha=.06;x.fillStyle=ink;x.font=`600 22px ${F}`;x.translate(W/2,H/2);x.rotate(-Math.PI/7);
   for(let yy=-900;yy<900;yy+=90)for(let xx=-1100;xx<1100;xx+=330)x.fillText(`${code}  ${name}`,xx+(yy/90%2?165:0),yy);x.restore();
   x.fillStyle=ink;x.font=`800 46px ${FC}`;x.fillText('Plan & Place',48,82);
-  x.fillStyle=mute;x.font=`500 24px ${F}`;x.fillText(mode==='sketch'?'Isometric sketch':'Place blocks',48,116);
+  x.fillStyle=mute;x.font=`500 24px ${F}`;x.fillText(mode==='sketch'?'Isometric sketch':mode==='perspective'?'Perspective':'Place blocks',48,116);
   x.textAlign='right';x.fillStyle=ink;x.font=`600 32px ${F}`;x.fillText(name,W-260,72);x.fillStyle=mute;x.font=`400 22px ${F}`;x.fillText(when,W-260,106);
   rr(x,W-236,40,188,76,12);x.strokeStyle='#f26a1b';x.lineWidth=3;x.stroke();x.textAlign='center';x.fillStyle=mute;x.font=`500 16px ${F}`;x.fillText('Code',W-142,64);
   x.fillStyle='#f26a1b';x.font=`700 30px ${F}`;x.fillText(code,W-142,100);x.textAlign='left';
   const panel=(X,Y,w,h)=>{rr(x,X,Y,w,h,18);x.fillStyle='#1d438f';x.fill()};
   const lines=[];
-  if(mode==='sketch'){
+  if(mode==='perspective'){
+    const v=PE.view,D=PE.dr,Fd=PE.fd,keep={ds:D.start,dc:D.cur,fs:Fd.start,fc:Fd.cur,da:D.ans,fa:Fd.ans,fb:D.fb};
+    Object.assign(D,{start:null,cur:null,ans:false,fb:null});Object.assign(Fd,{start:null,cur:null,ans:false});pDraw();
+    rr(x,48,148,1504,752,18);x.fillStyle=card;x.fill();fitDraw(x,pcv,60,158,1480,732);
+    Object.assign(D,{start:keep.ds,cur:keep.dc,ans:keep.da,fb:keep.fb});Object.assign(Fd,{start:keep.fs,cur:keep.fc,ans:keep.fa});pDraw();
+    if(v==='draw'){const lc=D.lastCheck,cur=lc&&lc.sig===JSON.stringify(D.lines);
+      lines.push(`${D.name} · ${D.two?'Two':'One'}-point perspective · ${LVN2[D.level]} · eye ${D.high?'above the object':'1.5 units up'}`);
+      lines.push(cur?`Checked: ${lc.pct}% of visible edges match · ${lc.bad?lc.bad+' line(s) not converging':'all lines converge'}${D.level===2?' · proportions '+(lc.props?'look '+lc.props:'within 15%'):''}`:'Not checked in this exact form');
+      lines.push(`Answer shown: ${D.ansUsed?'yes':'no'}${D.guide?' · Guide on':''}${D.boxUsed?' · True box shown':''}`)}
+    else if(v==='find'){lines.push(`Find the vanishing points · ${Fd.two?'Two':'One'}-point scene`);lines.push(Fd.done?'Checked: all vanishing points found':'Not checked, or not all found yet');lines.push(`Answer shown: ${Fd.ansUsed?'yes':'no'}`)}
+    else lines.push(`Explore the camera · eye height ${PE.ex.eye.toFixed(1)}, distance ${PE.ex.dist.toFixed(1)}, turn ${PE.ex.ang}°`);
+  }else if(mode==='sketch'){
     const keep={ans:S2.ans,hov:S2.hov,start:S2.start,cur:S2.cur,fb:S2.fb,fbBox:S2.fbBox};Object.assign(S2,{ans:false,hov:null,start:null,cur:null,fb:null,fbBox:null});drawSketch();
     rr(x,48,148,900,752,18);x.fillStyle=card;x.fill();fitDraw(x,scv,64,160,868,728);
     panel(980,148,572,752);x.fillStyle='#fff';x.font=`600 26px ${FC}`;x.fillText('Given views',1004,190);
