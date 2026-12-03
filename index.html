@@ -40,10 +40,10 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
 .fig canvas.locked{cursor:default}
 .cam{position:absolute;top:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap}
 .cam button{min-height:36px;padding:0 10px;font-size:14px;background:color-mix(in srgb,var(--card) 85%,transparent)}
-.hint{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.hint{position:absolute;right:8px;bottom:8px;font-size:13px;color:var(--mute);pointer-events:none;background:var(--card);padding:2px 6px;border-radius:6px}
 #msg{min-height:3.2em;font-size:17px;margin:12px 2px 0}
 #msg b{font-weight:600}
-.sheet{background:var(--bp);color:#fff;border-radius:16px;padding:16px 18px 12px;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:16px 16px}
+.sheet{background:var(--bp);color:#fff;border-radius:16px;padding:16px 18px 12px;}
 .sheet h2{font:600 18px/1.2 'Barlow Semi Condensed',sans-serif;margin:0 0 12px}
 .views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:end}
 .view{margin:0}
@@ -74,14 +74,35 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
 .foot summary{cursor:pointer;color:var(--ink);font-weight:600}
 .foot ul{margin:8px 0 0;padding-left:1.2em}
 .foot p{margin:0 0 8px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--line);width:max-content;max-width:100%;margin-bottom:14px}
+.tabs button{border:0;background:transparent;font-weight:600}
+.tabs [aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place] #scount{display:none}
+.tog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px}.row button{flex:1 1 auto}
+.check{flex:1 1 100%!important;min-height:52px;background:var(--orange);color:#fff;border-color:transparent;font-weight:600;font-size:18px}
+#scv{cursor:crosshair}
+.sv .view canvas{display:block;width:100%}
+.sv .view.on canvas{outline:2px solid #ffd34d;outline-offset:3px;border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.chips span{display:flex;align-items:center;gap:5px}.chips span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.guide{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px;margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li{padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--mute)}
+.steps li b{color:var(--ink)}
+.steps li.on{background:color-mix(in srgb,var(--orange) 13%,transparent);color:var(--ink)}
+.steps .b{display:none;gap:6px;margin-top:8px;flex-wrap:wrap}.steps li.on .b{display:flex}
+.steps .b button{min-height:40px}
 @media(max-width:880px){.play .wrap,.foot .wrap{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(320px,56vh,520px)}}
 @media(max-width:420px){.turn{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header class="band top"><div class="wrap">
-  <div><h1>Plan <span>&amp;</span> Place</h1>
-  <p>Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.</p></div>
+  <div><nav class="tabs" role="tablist" aria-label="Activity"><button role="tab" data-mode="place">Place blocks</button><button role="tab" data-mode="sketch">Sketch isometric</button></nav>
+  <h1>Plan <span>&amp;</span> Place</h1>
+  <p id="intro">Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.</p></div>
   <div class="modes" role="radiogroup" aria-label="Level">
     <button role="radio" data-lv="easy"><span>Warm-up</span><small>Pocket visible</small></button>
     <button role="radio" data-lv="medium"><span>Read the drawings</span><small>Pocket covered</small></button>
@@ -89,7 +110,7 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
   </div>
 </div></header>
 
-<main class="band play"><div class="wrap">
+<main class="band play" id="place"><div class="wrap">
   <section aria-label="Job site">
     <div class="fig" id="fig">
       <canvas id="cv" aria-label="3D view of the pit and the block"></canvas>
@@ -138,10 +159,57 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
   </aside>
 </div></main>
 
+<main class="band play" id="sketch" hidden><div class="wrap">
+  <section aria-label="Isometric drawing area">
+    <div class="guide" id="guide" hidden><ol class="steps" id="steps">
+      <li data-s="0"><b>1. Box it in.</b> Draw the overall box with the construction pen.
+        <span class="b"><button data-a="sk-boxcheck">Check my box</button><button data-a="sk-boxdraw">Draw the box for me</button><button data-a="sk-next">Next step</button></span></li>
+      <li data-s="1"><b>2. Cut from the top.</b> Use the top view to place the top surfaces.
+        <span class="b"><button data-a="sk-next">Next step</button></span></li>
+      <li data-s="2"><b>3. Cut the sides.</b> Use the front and right views for steps, notches and slopes.
+        <span class="b"><button data-a="sk-next">Next step</button></span></li>
+      <li data-s="3"><b>4. Clean up.</b> Hide the construction lines and check.
+        <span class="b"><button class="tog" data-a="sk-hidecon" aria-pressed="false">Hide construction lines</button></span></li>
+    </ol></div>
+    <div class="fig" id="sfig"><canvas id="scv" aria-label="Isometric dot grid for drawing"></canvas>
+      <span class="hint">Click a dot, then another dot. Click a line to erase it. Esc stops a chain.</span></div>
+    <p id="smsg" aria-live="polite"></p>
+  </section>
+  <aside>
+    <div class="sheet">
+      <h2>Given views</h2>
+      <div class="views sv">
+        <figure class="view" id="f-top"><canvas id="v-top"></canvas><figcaption>Top view. Front edge at the bottom.</figcaption></figure>
+        <div class="legend"><p><i></i>Visible edge</p><p><i class="d"></i>Hidden edge</p>
+          <p style="display:block">Hover a surface to find it in every view:</p>
+          <div class="chips"><span style="--c:#ffd34d">Faces up</span><span style="--c:#5fd6aa">Faces front</span><span style="--c:#ff9664">Faces right</span><span style="--c:#c88cff">Sloped</span></div></div>
+        <figure class="view" id="f-front"><canvas id="v-front"></canvas><figcaption>Front view</figcaption></figure>
+        <figure class="view" id="f-right"><canvas id="v-right"></canvas><figcaption>Right side view. Front edge on the left.</figcaption></figure>
+      </div>
+      <div class="tblock"><span id="stb"></span><span>1 square = 1 unit</span></div>
+    </div>
+    <div class="controls">
+      <div class="grp"><h3>Level</h3><div class="row">
+        <button class="tog" data-a="sk-lv" data-v="0">Starter</button><button class="tog" data-a="sk-lv" data-v="1">Building</button><button class="tog" data-a="sk-lv" data-v="2">Challenge</button></div></div>
+      <div class="grp"><h3>Pen</h3><div class="row">
+        <button class="tog" data-a="sk-pen-obj" aria-pressed="true">Object line</button>
+        <button class="tog" data-a="sk-pen-con" aria-pressed="false">Construction line</button></div></div>
+      <div class="grp"><h3>Your sketch</h3><div class="row">
+        <button class="check" data-a="sk-check">Check my sketch</button>
+        <button data-a="sk-undo">Undo</button><button data-a="sk-clear">Clear</button>
+        <button class="tog" data-a="sk-ans" aria-pressed="false">Show answer</button><button data-a="sk-new">New object</button></div></div>
+      <div class="grp"><h3>Options</h3><div class="row">
+        <button class="tog" data-a="sk-adv" aria-pressed="false">Advanced shapes</button>
+        <button class="tog" data-a="sk-guide" aria-pressed="false">Box method guide</button>
+        <button class="tog" data-a="sk-link" aria-pressed="false">Link surfaces to my grid</button></div></div>
+    </div>
+  </aside>
+</div></main>
+
 <footer class="band foot"><div class="wrap">
   <div>
     <p><b style="color:var(--ink)">Why bother?</b> Reading plans and elevations and turning objects in your head is what you'll do all semester in 3D modeling software. Practice makes it noticeably easier, and the people who struggle at first usually improve the most.</p>
-    <p id="count"></p>
+    <p id="count"></p><p id="scount"></p>
   </div>
   <details><summary>How to play</summary>
     <ul>
@@ -150,6 +218,14 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
       <li>Wrong turn? Nothing lost. Lift it back up and try again, or press Show me.</li>
       <li>Keyboard: Q/E spin, W/S tip back or front, A/D tip left or right, arrow keys slide, Space drops, Z lifts, H shows the answer.</li>
       <li>On screens you can drag the 3D view to look around (not on Expert sheet).</li>
+    </ul>
+    <p style="margin-top:12px"><b style="color:var(--ink)">Sketch isometric</b></p>
+    <ul>
+      <li>Draw the object from its top, front and right views. The orange dot is the front-right bottom corner of the object's overall box.</li>
+      <li>Click a dot, then another dot, to draw a line. Lines keep chaining from the last dot; press Esc or click the same dot again to stop. Click a line to erase it.</li>
+      <li>Construction lines are light and never count. Only object lines are checked.</li>
+      <li>Check colors your sketch: green is right, red is extra, orange dashes are missing.</li>
+      <li>Advanced shapes add slopes. Sloped edges can join any two dots: find both ends first.</li>
     </ul>
   </details>
 </div></footer>
@@ -364,7 +440,7 @@ function setLevel(lv){S.lv=lv;store.set('pp-lv',lv);[S.yaw,S.pitch]=CAM['cam-iso
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(e.detail>0)b.blur();
   if(b.dataset.lv){setLevel(b.dataset.lv);return}const a=b.dataset.a;
   if(CAM[a]){if(LV[S.lv].orbit){[S.yaw,S.pitch]=CAM[a];draw()}return}if(ACT[a])ACT[a]()});
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.body.dataset.mode==='sketch')return;
   if(e.target.closest&&e.target.closest('button,summary')&&(e.key===' '||e.key==='Enter'))return;
   const m={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',q:'spinL',e:'spinR',w:'tipB',s:'tipF',a:'tipL',d:'tipR',' ':'drop',z:'lift',backspace:'lift',h:'show'}[e.key.toLowerCase()];
   if(m){e.preventDefault();ACT[m]()}});
@@ -377,6 +453,284 @@ const mo=new MutationObserver(()=>draw());mo.observe(document.documentElement,{a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
 if(document.fonts)document.fonts.ready.then(()=>draw());
 showCount();setLevel(S.lv);
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const A30=Math.sqrt(3)/2,rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const OA=[[1,2],[0,2],[0,1]];
+/* A solid is a list of convex prisms: a profile polygon (integer corners) extruded along x, y or z. */
+function prism(ax,from,to,prof){
+  const[ua,va]=OA[ax];let ar=0;prof.forEach(([u,v],i)=>{const[u2,v2]=prof[(i+1)%prof.length];ar+=u*v2-u2*v});
+  const sg=ar>0?1:-1,P3=(u,v,w)=>{const p=[0,0,0];p[ua]=u;p[va]=v;p[ax]=w;return p},planes=[],edges=[];
+  const mk=(n,p)=>{const g=gcd(gcd(n[0],n[1]),n[2])||1;n=n.map(x=>x/g+0);const k=dot(n,p);planes.push({n,k,id:n.join(',')+'|'+k})};
+  const c=[0,0,0];c[ax]=1;mk(c,P3(0,0,to));mk(c.map(x=>-x),P3(0,0,from));
+  prof.forEach(([u,v],i)=>{const[u2,v2]=prof[(i+1)%prof.length],n=[0,0,0];n[ua]=sg*(v2-v);n[va]=-sg*(u2-u);mk(n,P3(u,v,from));
+    edges.push([P3(u,v,from),P3(u2,v2,from)],[P3(u,v,to),P3(u2,v2,to)],[P3(u,v,from),P3(u,v,to)])});
+  return{planes,edges};
+}
+const B=(x0,y0,z0,x1,y1,z1)=>prism(2,z0,z1,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]);
+const STARTER=[
+  ['Rectangular block',()=>[B(0,0,0,3,2,2)]],
+  ['L-shaped block',()=>[B(0,0,0,3,2,1),B(0,0,1,1,2,2)]],
+  ['Step block',()=>[B(0,0,0,3,2,1),B(0,1,1,3,2,2)]],
+  ['Wall on a slab',()=>[B(0,0,0,3,3,1),B(0,1,1,3,2,3)]],
+  ['Notched block',()=>[B(0,0,0,1,2,2),B(2,0,0,3,2,2),B(1,0,0,2,2,1)]],
+  ['T-shaped block',()=>[B(0,0,0,3,1,2),B(1,1,0,2,3,2)]],
+  ['Block with a corner cut',()=>[B(0,0,0,3,2,1),B(0,1,1,3,2,2),B(0,0,1,2,1,2)]],
+  ['Two steps',()=>[B(0,0,0,2,3,1),B(0,1,1,2,3,2),B(0,2,2,2,3,3)]]];
+const SIMPLE=[
+  ['Stepped footing',()=>[B(0,0,0,5,4,1),B(1,1,1,4,3,2),B(2,1,2,3,3,4)]],
+  ['Stairs',()=>[B(0,0,0,3,3,1),B(0,1,1,3,3,2),B(0,2,2,3,3,3)]],
+  ['Box culvert',()=>[B(0,0,0,4,3,1),B(0,0,1,1,3,3),B(3,0,1,4,3,3),B(0,0,3,4,3,4)]],
+  ['Cantilever retaining wall',()=>[B(0,0,0,5,3,1),B(0,1,1,5,2,4)]],
+  ['Hammerhead pier',()=>[B(1,0,0,3,2,3),B(0,0,3,4,2,4)]],
+  ['Corbel bracket',()=>[B(0,0,0,1,3,3),B(1,0,2,3,3,3)]],
+  ['Notched beam seat',()=>[B(0,0,0,4,2,1),B(0,0,1,1,2,3),B(3,0,1,4,2,2)]]];
+const ADV0=[
+  ['Gravity retaining wall',()=>[prism(0,0,4,[[0,0],[3,0],[3,4],[2,4]])]],
+  ['Road embankment',()=>[prism(0,0,4,[[0,0],[6,0],[5,2],[1,2]])]],
+  ['Loading dock with ramp',()=>[B(4,0,0,7,4,2),prism(1,1,3,[[0,0],[4,0],[4,2]])]],
+  ['Chamfered column base',()=>[prism(2,0,2,[[0,0],[3,0],[4,1],[4,3],[0,3]])]],
+  ['Shed with a sloped roof',()=>[B(0,0,0,4,3,2),prism(0,0,4,[[0,2],[3,2],[3,3]])]],
+  ['Retaining wall with battered stem',()=>[B(0,0,0,5,3,1),prism(0,0,5,[[1,1],[3,1],[3,4],[2,4]])]],
+  ['Gable-roof building',()=>[prism(1,0,3,[[0,0],[4,0],[4,2],[2,3],[0,2]])]],
+  ['Wedge on a slab',()=>[B(0,0,0,4,3,1),prism(1,0,3,[[1,1],[3,1],[1,2]])]]];
+const ADV=['Chamfered column base','Wedge on a slab','Road embankment','Gravity retaining wall','Shed with a sloped roof','Loading dock with ramp','Retaining wall with battered stem','Gable-roof building'].map(n=>ADV0.find(c=>c[0]===n));
+function randBlocks(lv){
+  const cfg=[{W:[3],D:[2],hm:2,z:0,ds:2},{W:[3,4],D:[2,3],hm:3,z:0,ds:2},{W:[3,4],D:[2,3],hm:3,z:.12,ds:3}][lv];
+  for(let t=0;t<400;t++){const W=pick(cfg.W),D=pick(cfg.D),h=[];
+    for(let x=0;x<W;x++){h[x]=[];for(let y=0;y<D;y++)h[x][y]=Math.random()<cfg.z?0:1+rnd(cfg.hm)}
+    const cells=[];for(let x=0;x<W;x++)for(let y=0;y<D;y++)if(h[x][y])cells.push([x,y]);
+    const hs=new Set(cells.map(([x,y])=>h[x][y]));
+    if(hs.size<cfg.ds||cells.length<W*D-2)continue;
+    if(!cells.some(c=>c[0]===0)||!cells.some(c=>c[0]===W-1)||!cells.some(c=>c[1]===0)||!cells.some(c=>c[1]===D-1))continue;
+    const seen=new Set([cells[0].join()]),q=[cells[0]];
+    while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=[x+dx,y+dy].join();if(!seen.has(k)&&cells.some(c=>c.join()===k)){seen.add(k);q.push([x+dx,y+dy])}}}
+    if(seen.size!==cells.length)continue;
+    return cells.map(([x,y])=>B(x,y,0,x+1,y+1,h[x][y]))}
+  return SIMPLE[0][1]();
+}
+const VIEWS={
+  iso:{lat:([x,y,z])=>[x+y,y-x+2*z],scr:([i,j])=>[i*A30,j/2],ray:(X,Y)=>{const s=X/A30;return[(s-2*Y)/2,(s+2*Y)/2,0]},d:[1,-1,1],iso:1},
+  top:{lat:([x,y])=>[x,y],scr:p=>p,ray:(X,Y)=>[X,Y,0],d:[0,0,1]},
+  front:{lat:([x,,z])=>[x,z],scr:p=>p,ray:(X,Y)=>[X,0,Y],d:[0,-1,0]},
+  right:{lat:([,y,z])=>[y,z],scr:p=>p,ray:(X,Y)=>[0,X,Y],d:[1,0,0]}};
+function cast(V,X,Y,prs){
+  const p0=V.ray(X,Y),d=V.d,iv=[];
+  for(const pr of prs){let lo=-1e9,hi=1e9,fi=null,bi=null,ok=true;
+    for(const pl of pr.planes){const A=dot(pl.n,d),Bv=pl.k-dot(pl.n,p0);
+      if(Math.abs(A)<1e-12){if(Bv<-1e-9){ok=false;break}continue}
+      const t=Bv/A;if(A>0){if(t<hi){hi=t;fi=pl.id}}else if(t>lo){lo=t;bi=pl.id}}
+    if(ok&&hi-lo>1e-7)iv.push({lo,hi,fi,bi})}
+  iv.sort((a,b)=>b.hi-a.hi);const m=[];
+  for(const v of iv){const c=m[m.length-1];if(c&&v.hi>=c.lo-1e-7){if(v.lo<c.lo){c.lo=v.lo;c.bi=v.bi}}else m.push({...v})}
+  return m;
+}
+const sigOf=m=>m.map(v=>v.fi+'/'+v.bi).join(';');
+const pkey=(p,q)=>(p[0]<q[0]||p[0]===q[0]&&p[1]<q[1])?p+'_'+q:q+'_'+p;
+const pk=k=>k.split('_').map(s=>s.split(',').map(Number));
+function pieces(V,a,b){
+  const di=b[0]-a[0],dj=b[1]-a[1];let g=gcd(di,dj);if(!g)return[];let si=di/g,sj=dj/g;
+  if(V.iso&&(si-sj)%2){si*=2;sj*=2;g/=2}
+  const out=[];for(let k=0;k<g;k++){const p=[a[0]+si*k,a[1]+sj*k];out.push(pkey(p,[p[0]+si,p[1]+sj]))}return out;
+}
+function classify(V,prs,k,n=1){
+  const[p,q]=pk(k),P=V.scr(p),Q=V.scr(q),dx=Q[0]-P[0],dy=Q[1]-P[1],L=Math.hypot(dx,dy),nx=-dy/L*.06,ny=dx/L*.06;
+  return[.5,.3,.7].slice(0,n).map(t=>{const mx=P[0]+dx*t,my=P[1]+dy*t,a=cast(V,mx+nx,my+ny,prs),b=cast(V,mx-nx,my-ny,prs);
+    if((a[0]?.fi??null)!==(b[0]?.fi??null))return'v';return sigOf(a)!==sigOf(b)?'h':'n'});
+}
+function solve(prs,only){
+  const out={};
+  for(const vn of only||Object.keys(VIEWS)){const V=VIEWS[vn],cand=new Set();
+    for(const pr of prs)for(const[a,b]of pr.edges)for(const k of pieces(V,V.lat(a),V.lat(b)))cand.add(k);
+    const r={vis:new Set(),hid:new Set(),none:new Set()};
+    for(const k of cand){const q=classify(V,prs,k,3),c=q[1]===q[2]?q[1]:q[0];r[c==='v'?'vis':c==='h'?'hid':'none'].add(k)}
+    out[vn]=r}
+  return out;
+}
+
+const S2={lv:Math.min(2,+store.get('ps-lv',0)||0),si:+store.get('ps-si',0)||0,adv:false,guide:false,link:false,pen:'obj',step:0,hideCon:false,ans:false,lines:[],undo:[],start:null,cur:null,fb:null,fbBox:null,hov:null,no:0,
+  count:+store.get('ps-n',0)||0,bufs:{}};
+const smsg=$('smsg'),say=h=>{smsg.innerHTML=h};
+const scount=()=>{$('scount').textContent=S2.count?`Sketches finished on this device: ${S2.count}. Only you can see this.`:'Your count of finished sketches stays in this browser.'};
+
+function newObj(){
+  let name,prs;
+  const lv=S2.lv,take=c=>{name=c[0];prs=c[1]()};
+  if(S2.adv)take(pick(lv===0?ADV.slice(0,4):lv===1?ADV.slice(0,6):ADV));
+  else if(lv===0){if(S2.si<STARTER.length){take(STARTER[S2.si]);S2.si++;store.set('ps-si',S2.si)}else if(Math.random()<.5)take(pick(STARTER));else{name='Block study';prs=randBlocks(0)}}
+  else if(lv===1){if(Math.random()<.5)take(pick(SIMPLE.filter(c=>!/culvert|pier|Corbel/.test(c[0]))));else{name='Block study';prs=randBlocks(1)}}
+  else{if(Math.random()<.4)take(pick(SIMPLE));else{name='Block study';prs=randBlocks(2)}}
+  const vs=prs.flatMap(p=>p.edges.flat()),dim={W:Math.max(...vs.map(v=>v[0])),D:Math.max(...vs.map(v=>v[1])),H:Math.max(...vs.map(v=>v[2]))};
+  const pidx=new Map(),pinfo=[];for(const pr of prs)for(const pl of pr.planes)if(!pidx.has(pl.id)){pidx.set(pl.id,pinfo.length);pinfo.push(pl.n)}
+  const boxPr=[B(0,0,0,dim.W,dim.D,dim.H)],bsol=solve(boxPr,['iso']).iso.vis;
+  const boxEdges=boxPr[0].edges.map(([a,b])=>[VIEWS.iso.lat(a),VIEWS.iso.lat(b)]).filter(([a,b])=>pieces(VIEWS.iso,a,b).every(k=>bsol.has(k)));
+  Object.assign(S2,{name,prs,dim,pidx,pinfo,sol:solve(prs),box:bsol,boxEdges,lines:[],undo:[],start:null,fb:null,fbBox:null,hov:null,ans:false,bufs:{},no:S2.no+1});
+  setPress('sk-ans',false);
+  $('stb').textContent=`${name} · ${dim.W} wide × ${dim.D} deep × ${dim.H} tall`;
+  if(S2.guide)setStep(0);else say(`Sketch this ${name.toLowerCase()} in isometric. Start at the <b>orange dot</b>: it's the front-right bottom corner of the object's overall box.`);
+  drawSketch();
+}
+
+/* ---------- isometric canvas ---------- */
+const scv=$('scv'),sctx=scv.getContext('2d'),sfig=$('sfig');let G=null;
+const ink=()=>getComputedStyle(document.body).color;
+function layoutIso(){const w=sfig.clientWidth,h=sfig.clientHeight;if(!w||!S2.dim)return false;const{W,D,H}=S2.dim;
+  const i0=-2,i1=W+D+2,j0=-W-2,j1=D+2*H+3,sc=Math.min((w-24)/((i1-i0)*A30),(h-48)/((j1-j0)/2),64);
+  G={w,h,sc,i0,i1,j0,j1,ox:w/2-sc*(i0+i1)*A30/2,oy:h/2+sc*(j0+j1)/4};return true}
+const toPx=([i,j])=>[G.ox+i*A30*G.sc,G.oy-j/2*G.sc];
+const fromPx=(x,y)=>[(x-G.ox)/G.sc,(G.oy-y)/G.sc];
+function nearDot(x,y){const[X,Y]=fromPx(x,y);let best=null;const ic=Math.round(X/A30),jc=Math.round(2*Y);
+  for(let i=ic-1;i<=ic+1;i++)for(let j=jc-2;j<=jc+2;j++){if((i-j)%2||i<G.i0||i>G.i1||j<G.j0||j>G.j1)continue;
+    const d=Math.hypot(i*A30-X,j/2-Y);if(!best||d<best.d)best={p:[i,j],d}}return best}
+function nearLine(x,y){const[X,Y]=fromPx(x,y);let best=-1,bd=.17;
+  S2.lines.forEach((l,n)=>{if(l.pen==='con'&&S2.hideCon)return;const[ax,ay]=VIEWS.iso.scr(l.a),[bx,by]=VIEWS.iso.scr(l.b),dx=bx-ax,dy=by-ay;
+    const t=Math.max(0,Math.min(1,((X-ax)*dx+(Y-ay)*dy)/(dx*dx+dy*dy))),d=Math.hypot(ax+dx*t-X,ay+dy*t-Y);if(d<bd){bd=d;best=n}});return best}
+function getBuf(name,V,w,h,step,toW){const key=name+w+'x'+h;if(S2.bufs[key])return S2.bufs[key];
+  const cols=Math.ceil(w/step),rows=Math.ceil(h/step),a=new Int16Array(cols*rows).fill(-1);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const[X,Y]=toW(c*step+step/2,r*step+step/2),m=cast(V,X,Y,S2.prs);if(m.length)a[r*cols+c]=S2.pidx.get(m[0].fi)}
+  return S2.bufs[key]={step,cols,rows,a}}
+const HC={top:[255,211,77],front:[95,214,170],right:[255,150,100],slope:[200,140,255]};
+function pcol(i){const[a,b,c]=S2.pinfo[i];return!a&&!b&&c>0?HC.top:!a&&!c&&b<0?HC.front:!b&&!c&&a>0?HC.right:HC.slope}
+function paint(ctx,Bf,i,al){const[r,g,b]=pcol(i);ctx.fillStyle=`rgba(${r},${g},${b},${al})`;
+  for(let y=0;y<Bf.rows;y++){let s=-1;for(let x=0;x<=Bf.cols;x++){const on=x<Bf.cols&&Bf.a[y*Bf.cols+x]===i;
+    if(on&&s<0)s=x;else if(!on&&s>=0){ctx.fillRect(s*Bf.step,y*Bf.step,(x-s)*Bf.step,Bf.step);s=-1}}}}
+function seg(ctx,a,b,col,w,dash){const A=toPx(a),Bp=toPx(b);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(Bp[0],Bp[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
+function drawIso(){
+  if(!layoutIso())return;const dpr=devicePixelRatio||1,{w,h}=G;
+  if(scv.width!==Math.round(w*dpr)||scv.height!==Math.round(h*dpr)){scv.width=Math.round(w*dpr);scv.height=Math.round(h*dpr)}
+  const c=sctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.lineCap='round';
+  const INK=ink(),inkA=a=>INK.replace('rgb(','rgba(').replace(')',`,${a})`);
+  if(S2.hov!=null&&S2.link)paint(c,getBuf('iso',VIEWS.iso,w,h,3,fromPx),S2.hov,.42);
+  c.fillStyle=inkA(.42);
+  for(let i=G.i0;i<=G.i1;i++)for(let j=G.j0;j<=G.j1;j++){if((i-j)%2)continue;const[x,y]=toPx([i,j]);c.beginPath();c.arc(x,y,1.7,0,7);c.fill()}
+  const an=toPx([S2.dim.W,-S2.dim.W]);c.beginPath();c.arc(an[0],an[1],6.5,0,7);c.strokeStyle='#f26a1b';c.lineWidth=2.5;c.stroke();
+  c.fillStyle='#f26a1b';c.beginPath();c.arc(an[0],an[1],2.6,0,7);c.fill();
+  if(S2.ans)for(const k of S2.sol.iso.vis){const[p,q]=pk(k);seg(c,p,q,'rgba(63,125,242,.5)',6)}
+  for(const l of S2.lines)if(l.pen==='con'&&!S2.hideCon)seg(c,l.a,l.b,inkA(.32),1.5);
+  if(S2.fb){for(const k of S2.fb.ok){const[p,q]=pk(k);seg(c,p,q,'#1f9d55',3.2)}for(const k of S2.fb.extra){const[p,q]=pk(k);seg(c,p,q,'#d8352a',3.2)}
+    for(const k of S2.fb.miss){const[p,q]=pk(k);seg(c,p,q,'#f28a1b',3,[6,5])}}
+  else for(const l of S2.lines)if(l.pen==='obj')seg(c,l.a,l.b,INK,2.8);
+  if(S2.fbBox)for(const k of S2.fbBox){const[p,q]=pk(k);seg(c,p,q,'#f28a1b',2.4,[6,5])}
+  if(S2.start){const s=toPx(S2.start);c.beginPath();c.arc(s[0],s[1],5,0,7);c.fillStyle=S2.pen==='obj'?INK:inkA(.5);c.fill();
+    if(S2.cur){const d=nearDot(...S2.cur),e=d&&d.d<.4?toPx(d.p):S2.cur;c.beginPath();c.moveTo(s[0],s[1]);c.lineTo(e[0],e[1]);c.strokeStyle=inkA(.45);c.lineWidth=2;c.setLineDash([4,4]);c.stroke();c.setLineDash([])}}
+}
+
+/* ---------- given views ---------- */
+const VC={top:$('v-top'),front:$('v-front'),right:$('v-right')},VL={};
+function drawViews(){
+  if(!S2.dim)return;const{W,D,H}=S2.dim,colW=$('f-top').clientWidth;if(!colW)return;
+  const pad={l:8,t:10,r:44,b:28},u=Math.min(30,(colW-pad.l-pad.r)/Math.max(W,D)),dpr=devicePixelRatio||1,dims=S2.guide&&S2.step===0;
+  for(const[name,cols,rows]of[['top',W,D],['front',W,H],['right',D,H]]){
+    const cv=VC[name],w=colW,h=pad.t+rows*u+pad.b,c=cv.getContext('2d');
+    cv.style.height=h+'px';if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.lineCap='round';
+    const T=([X,Y])=>[pad.l+X*u,pad.t+(rows-Y)*u],F=(x,y)=>[(x-pad.l)/u,rows-(y-pad.t)/u];VL[name]={F,w,h};
+    c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1;
+    for(let i=0;i<=cols;i++){c.beginPath();c.moveTo(...T([i,0]));c.lineTo(...T([i,rows]));c.stroke()}
+    for(let j=0;j<=rows;j++){c.beginPath();c.moveTo(...T([0,j]));c.lineTo(...T([cols,j]));c.stroke()}
+    if(S2.hov!=null)paint(c,getBuf(name,VIEWS[name],w,h,2,F),S2.hov,.55);
+    const sol=S2.sol[name];
+    for(const k of sol.hid){if(sol.vis.has(k))continue;const[p,q]=pk(k);c.beginPath();c.moveTo(...T(p));c.lineTo(...T(q));c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.8;c.setLineDash([4,3.5]);c.stroke();c.setLineDash([])}
+    for(const k of sol.vis){const[p,q]=pk(k);c.beginPath();c.moveTo(...T(p));c.lineTo(...T(q));c.strokeStyle='#fff';c.lineWidth=2.4;c.stroke()}
+    if(dims){c.fillStyle='#ffd34d';c.font='600 14px Barlow,sans-serif';c.textAlign='center';
+      const lab={top:[`${W} wide`,`${D} deep`],front:[`${W} wide`,`${H} tall`],right:[`${D} deep`,`${H} tall`]}[name];
+      c.fillText(lab[0],pad.l+cols*u/2,pad.t+rows*u+20);c.save();c.translate(pad.l+cols*u+16,pad.t+rows*u/2);c.rotate(-Math.PI/2);c.fillText(lab[1],0,0);c.restore()}}
+}
+function drawSketch(){drawIso();drawViews()}
+
+/* ---------- interaction ---------- */
+const snap=()=>JSON.stringify(S2.lines);
+function edit(fn){S2.undo.push(snap());if(S2.undo.length>200)S2.undo.shift();fn();S2.fb=null;S2.fbBox=null}
+const allowed=(a,b)=>{if(S2.adv)return true;const di=b[0]-a[0],dj=b[1]-a[1];return di===0||dj===di||dj===-di};
+scv.addEventListener('pointerdown',e=>{if(!G)return;const r=scv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,d=nearDot(x,y);
+  if(d&&d.d<.36){
+    if(!S2.start){S2.start=d.p}
+    else if(d.p[0]===S2.start[0]&&d.p[1]===S2.start[1]){S2.start=null}
+    else if(!allowed(S2.start,d.p)){say('In simple mode every edge runs straight up or along one of the two 30° directions. Pick a dot along one of those lines.')}
+    else{const a=S2.start,b=d.p,dup=S2.lines.some(l=>l.pen===S2.pen&&(k3(l.a)===k3(a)&&k3(l.b)===k3(b)||k3(l.a)===k3(b)&&k3(l.b)===k3(a)));
+      if(!dup)edit(()=>S2.lines.push({a,b,pen:S2.pen}));S2.start=b}
+  }else if(S2.start){S2.start=null}
+  else{const n=nearLine(x,y);if(n>=0)edit(()=>S2.lines.splice(n,1))}
+  drawIso()});
+const k3=p=>p.join(',');
+scv.addEventListener('pointermove',e=>{if(!G)return;const r=scv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;S2.cur=[x,y];
+  if(S2.link&&e.pointerType==='mouse'){const Bf=getBuf('iso',VIEWS.iso,G.w,G.h,3,fromPx),i=Bf.a[Math.floor(y/3)*Bf.cols+Math.floor(x/3)];setHov(i>=0?i:null);return}
+  drawIso()});
+scv.addEventListener('pointerleave',()=>{S2.cur=null;if(S2.link)setHov(null);else drawIso()});
+function setHov(i){if(i===S2.hov){drawIso();return}S2.hov=i;drawSketch()}
+for(const name of['top','front','right']){const cv=VC[name];
+  const at=e=>{const r=cv.getBoundingClientRect(),L=VL[name];if(!L)return null;const Bf=getBuf(name,VIEWS[name],L.w,L.h,2,L.F),x=Math.floor((e.clientX-r.left)/2),y=Math.floor((e.clientY-r.top)/2);
+    if(x<0||y<0||x>=Bf.cols||y>=Bf.rows)return null;const i=Bf.a[y*Bf.cols+x];return i>=0?i:null};
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')setHov(at(e))});
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){const i=at(e);setHov(i===S2.hov?null:i)}});
+  cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')setHov(null)})}
+
+function setPress(a,v){document.querySelectorAll(`[data-a="${a}"]`).forEach(b=>b.setAttribute('aria-pressed',v))}
+function setPen(p){S2.pen=p;setPress('sk-pen-obj',p==='obj');setPress('sk-pen-con',p==='con')}
+const STEPMSG=[
+  ()=>`<b>Step 1. Box it in.</b> With the construction pen, draw a box ${S2.dim.W} wide, ${S2.dim.D} deep and ${S2.dim.H} tall. Start at the orange dot (the box's front-right bottom corner) and count dots along each direction. The views show the sizes in yellow.`,
+  ()=>'<b>Step 2. Cut from the top.</b> Switch to the object pen. Find each top surface in the top view, draw its outline at the right height inside your box, then run edges down to where they meet lower surfaces.',
+  ()=>'<b>Step 3. Cut the sides.</b> Read the front and right views for steps, notches and slopes, and draw those edges. Hover a surface in any view to see where it is in the others.',
+  ()=>'<b>Step 4. Clean up.</b> Hide the construction lines to see just your object, then press Check. Construction lines never count against you.'];
+function setStep(s){S2.step=s;document.querySelectorAll('#steps li').forEach(li=>li.classList.toggle('on',+li.dataset.s===s));
+  const on={0:['top','front','right'],1:['top'],2:['front','right'],3:[]}[s];
+  for(const n of['top','front','right'])$('f-'+n).classList.toggle('on',S2.guide&&on.includes(n));
+  if(s===0)setPen('con');else if(s<3)setPen('obj');say(STEPMSG[s]());drawSketch()}
+function check(){
+  const obj=new Set();for(const l of S2.lines)if(l.pen==='obj')for(const k of pieces(VIEWS.iso,l.a,l.b))obj.add(k);
+  if(!obj.size){say('Nothing drawn with the object pen yet. Construction lines don\'t get checked.');return}
+  const ans=S2.sol.iso.vis,ok=new Set(),extra=new Set(),miss=new Set();
+  for(const k of obj)(ans.has(k)?ok:extra).add(k);for(const k of ans)if(!obj.has(k))miss.add(k);
+  S2.fb={ok,extra,miss};S2.start=null;
+  if(!extra.size&&!miss.size){S2.count++;store.set('ps-n',S2.count);scount();say('<b>That\'s it.</b> Every visible edge, nothing extra. Press New object for another.')}
+  else{const ex=[...extra],why=ex.some(k=>S2.sol.iso.hid.has(k))?' One red line is a hidden edge. Isometric sketches leave out lines you can\'t see.'
+      :ex.some(k=>S2.sol.iso.none.has(k))?' One red line sits between two surfaces that are flat with each other, so there\'s no edge there.':ex.length?' Red lines don\'t match an edge of the object.':'';
+    say(`<b>${ok.size} of ${ans.size}</b> edge segments are right.${miss.size?` ${miss.size} missing (orange dashes).`:''}${extra.size?` ${extra.size} extra (red).`:''}${why} Keep drawing; the colors clear when you change something.`)}
+  drawIso()}
+function boxCheck(){const con=new Set();for(const l of S2.lines)if(l.pen==='con')for(const k of pieces(VIEWS.iso,l.a,l.b))con.add(k);
+  const miss=new Set([...S2.box].filter(k=>!con.has(k)));S2.fbBox=miss.size?miss:null;
+  say(miss.size?`Your box is missing ${miss.size} segment${miss.size>1?'s':''} (orange dashes). Hidden box edges aren't needed.`:'<b>Box looks right.</b> On to step 2: carve the object out of it.');drawIso()}
+const ACT2={
+  'sk-check':check,'sk-undo':()=>{if(S2.undo.length){S2.lines=JSON.parse(S2.undo.pop());S2.fb=null;S2.fbBox=null;S2.start=null;drawIso()}},
+  'sk-clear':()=>{if(S2.lines.length)edit(()=>{S2.lines=[]});S2.start=null;drawIso()},
+  'sk-ans':()=>{S2.ans=!S2.ans;setPress('sk-ans',S2.ans);if(S2.ans)say('The answer is in blue. Try tracing it, then hide it and draw it again from the views.');drawIso()},
+  'sk-new':newObj,'sk-pen-obj':()=>setPen('obj'),'sk-pen-con':()=>setPen('con'),
+  'sk-lv':b=>{S2.lv=+b.dataset.v;store.set('ps-lv',S2.lv);markLv();newObj()},
+  'sk-adv':()=>{S2.adv=!S2.adv;setPress('sk-adv',S2.adv);newObj();if(S2.adv&&!S2.guide)say(smsg.innerHTML+' Sloped edges can join any two dots: find both ends first, then connect them.')},
+  'sk-guide':()=>{S2.guide=!S2.guide;setPress('sk-guide',S2.guide);$('guide').hidden=!S2.guide;if(S2.guide)setStep(0);else{for(const n of['top','front','right'])$('f-'+n).classList.remove('on');setPen('obj');say('Guide off. Draw it your way.');drawSketch()}},
+  'sk-link':()=>{S2.link=!S2.link;setPress('sk-link',S2.link);say(S2.link?'Hovering a surface in the views now also lights it up on your grid. That\'s a strong hint, so use it when you\'re stuck.':'Surfaces light up in the views only.');S2.hov=null;drawSketch()},
+  'sk-boxcheck':boxCheck,'sk-boxdraw':()=>{edit(()=>{for(const[a,b]of S2.boxEdges)S2.lines.push({a,b,pen:'con'})});say('Box drawn with construction lines. Now press Next step.');drawIso()},
+  'sk-next':()=>setStep(Math.min(3,S2.step+1)),
+  'sk-hidecon':()=>{S2.hideCon=!S2.hideCon;setPress('sk-hidecon',S2.hideCon);drawIso()}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+  if(b&&b.dataset.mode){setMode(b.dataset.mode);return}
+  if(b&&ACT2[b.dataset.a]){ACT2[b.dataset.a](b);return}
+  const li=e.target.closest('#steps li');if(li&&!b)setStep(+li.dataset.s)});
+addEventListener('keydown',e=>{if(document.body.dataset.mode!=='sketch')return;
+  if(e.key==='Escape'){S2.start=null;drawIso()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();ACT2['sk-undo']()}});
+
+const INTRO={place:'Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.',
+  sketch:'Turn the top, front and right views into an isometric sketch on a dot grid. Lines snap to the dots, and Check shows what\'s right, extra or missing. Nothing is scored or sent anywhere.'};
+function setMode(m){if(m!=='sketch')m='place';document.body.dataset.mode=m;$('place').hidden=m!=='place';$('sketch').hidden=m!=='sketch';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));$('intro').textContent=INTRO[m];
+  if(location.hash.slice(1)!==m){try{history.replaceState(null,'','#'+m)}catch(e){}}
+  if(m==='sketch'){if(!S2.prs)newObj();else drawSketch()}}
+addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+const ro2=new ResizeObserver(()=>{S2.bufs={};drawSketch()});ro2.observe(sfig);ro2.observe($('f-top'));
+new MutationObserver(()=>drawSketch()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.__ppTest=()=>{const bad=[],lists=[...STARTER,...SIMPLE,...ADV].map(([n,f])=>[n,f()]);for(let i=0;i<30;i++)lists.push(['random',randBlocks(i%3)]);
+  for(const[n,prs]of lists)for(const vn in VIEWS){const V=VIEWS[vn],cand=new Set();for(const pr of prs)for(const[a,b]of pr.edges)for(const k of pieces(V,V.lat(a),V.lat(b)))cand.add(k);
+    let vis=0;for(const k of cand){const r=classify(V,prs,k,3);if(new Set(r).size>1)bad.push(n+' '+vn+' '+k+' '+r);if(r[0]==='v')vis++}if(!vis)bad.push(n+' '+vn+' empty')}
+  return bad};
+function markLv(){document.querySelectorAll('[data-a=sk-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S2.lv))}
+markLv();scount();setMode(location.hash.slice(1));
 }
 </script>
 </body>
