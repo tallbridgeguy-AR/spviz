@@ -72,6 +72,17 @@ kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentCo
 .foot{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
 .foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
 .foot summary{cursor:pointer;color:var(--ink);font-weight:600}
+.ovl{position:fixed;inset:0;background:rgba(10,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.dlg h2{font:800 26px/1.1 'Barlow Semi Condensed',sans-serif;margin:0 0 6px}
+.dlg p{margin:0 0 12px;color:var(--mute)}
+.dlg label{display:block;font-weight:600;margin-bottom:6px}
+.dlg input{width:100%;min-height:44px;font:16px Barlow,sans-serif;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.dlg input:focus-visible{outline:3px solid var(--orange);outline-offset:1px}
+.dlg img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:14px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;flex:1 1 auto}
+.linkbtn{min-height:auto;padding:0;border:0;background:none;color:var(--ink);text-decoration:underline;font-size:15px}
+.reset{font-size:15px}
 .foot ul{margin:8px 0 0;padding-left:1.2em}
 .foot p{margin:0 0 8px}
 [hidden]{display:none!important}
@@ -152,6 +163,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
             <button data-a="lift" id="liftBtn">Lift back up<kbd>Z</kbd></button>
             <button data-a="show">Show me<kbd>H</kbd></button>
             <button data-a="next">New pocket</button>
+            <button data-a="save">Save image</button>
           </div>
         </div>
       </div>
@@ -196,7 +208,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
         <button class="tog" data-a="sk-pen-con" aria-pressed="false">Construction line</button></div></div>
       <div class="grp"><h3>Your sketch</h3><div class="row">
         <button class="check" data-a="sk-check">Check my sketch</button>
-        <button data-a="sk-undo">Undo</button><button data-a="sk-clear">Clear</button>
+        <button data-a="sk-undo">Undo</button><button data-a="sk-clear">Clear</button><button data-a="save">Save image</button>
         <button class="tog" data-a="sk-ans" aria-pressed="false">Show answer</button><button data-a="sk-new">New object</button></div></div>
       <div class="grp"><h3>Options</h3><div class="row">
         <button class="tog" data-a="sk-adv" aria-pressed="false">Advanced shapes</button>
@@ -210,6 +222,8 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
   <div>
     <p><b style="color:var(--ink)">Why bother?</b> Reading plans and elevations and turning objects in your head is what you'll do all semester in 3D modeling software. Practice makes it noticeably easier, and the people who struggle at first usually improve the most.</p>
     <p id="count"></p><p id="scount"></p>
+    <p class="reset"><button class="linkbtn" id="resetBtn">Start over</button>
+      <span id="resetAsk" hidden>Reset levels, Starter progress and counts on this device? <button class="linkbtn" id="resetYes">Yes, start over</button> · <button class="linkbtn" id="resetNo">Cancel</button></span></p>
   </div>
   <details><summary>How to play</summary>
     <ul>
@@ -230,6 +244,14 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
   </details>
 </div></footer>
 
+<div class="ovl" id="saveOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="saveT">
+  <h2 id="saveT">Save an image</h2>
+  <p>Your name, the date and time, and a one-time code are printed on the image.</p>
+  <label for="sname">Your name</label><input id="sname" autocomplete="name" maxlength="60">
+  <div class="row"><button class="check" id="sMake">Make image</button><button id="sClose">Close</button></div>
+  <div id="sOut" hidden><img id="sImg" alt="Preview of the saved image"><div class="row"><a class="btn" id="sDl" href="#" download="plan-and-place.png">Download PNG</a></div>
+  <p style="margin-top:10px">Code on this image: <b id="sCode"></b>. If the download doesn't start, right-click or long-press the image and choose Save image.</p></div>
+</div></div>
 <script>
 {
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),fig=document.getElementById('fig');
@@ -284,7 +306,7 @@ const flatTop=c=>{const col={},h=ext(c)[2]-1;for(const[x,y,z]of c)(col[x+','+y]?
 const viewsOf=cav=>{const top=new Map(),front=new Set(),right=new Set();
   for(const[x,y,z]of cav){top.set(x+','+y,(top.get(x+','+y)||0)+1);front.add(x+','+z);right.add(y+','+z)}return{top,front,right}};
 
-const S={lv:store.get('pp-lv','easy'),yaw:-.62,pitch:.6,r:null,pc:null,phase:'aim',reveal:false,count:+store.get('pp-n',0)||0,no:0,timer:0};
+const S={lv:store.get('pp-lv','easy'),yaw:-.62,pitch:.6,r:null,pc:null,phase:'aim',reveal:false,count:+store.get('pp-n',0)||0,no:0,timer:0,sess:{placed:0,shown:0,by:{easy:0,medium:0,hard:0}}};
 if(!LV[S.lv])S.lv='easy';
 
 function newRound(){
@@ -367,7 +389,7 @@ const FIT=['Fits. Nice turn.','Locked in.','Clean fit.','That\'s the one.','Righ
 function drop(){if(S.phase!=='aim')return;const z=landingZ();
   animate(S.pc.pz,z,()=>{S.pc.pz=z;const abs=absCells(),r=S.r;
     if(abs.length===r.cav.size&&abs.every(c=>r.cav.has(k3(c)))){
-      S.phase='fit';S.count++;store.set('pp-n',S.count);showCount();say(`<b>${pick(FIT)}</b> Next pocket coming up.`);draw();
+      S.phase='fit';S.count++;S.sess.placed++;S.sess.by[S.lv]++;store.set('pp-n',S.count);showCount();say(`<b>${pick(FIT)}</b> Next pocket coming up.`);draw();
       S.timer=setTimeout(newRound,reduced?1600:1300);
     }else{
       const up=abs.filter(c=>c[2]>=r.T).length,gap=r.cavCells.filter(c=>!abs.some(a=>k3(a)===k3(c))).length,was=LV[S.lv].hide&&!S.reveal;
@@ -375,7 +397,7 @@ function drop(){if(S.phase!=='aim')return;const z=landingZ();
       const parts=[];if(up)parts.push('the red blocks stick up above the ground');if(gap)parts.push('the blue cells are still empty');
       say(`<b>Not quite.</b> ${was?'Here\'s the pocket, uncovered. ':''}${parts.length?'Notice that '+parts.join(' and ')+'. ':''}Lift it back up and try another turn.`);draw()}})}
 function lift(){if(S.phase!=='miss')return;S.phase='aim';clampPc();say('Back up. Try a different turn, or press Show me.');draw()}
-function showMe(){if(busy())return;const r=S.r,e=ext(r.sol);S.phase='aim';S.pc={cells:r.sol,px:r.sx,py:r.sy,pz:r.H-e[2]};
+function showMe(){if(busy())return;S.sess.shown++;const r=S.r,e=ext(r.sol);S.phase='aim';S.pc={cells:r.sol,px:r.sx,py:r.sy,pz:r.H-e[2]};
   say('This is the turn and the spot that fit. Compare it with the drawings, then drop it in.');draw()}
 
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
@@ -440,7 +462,7 @@ function setLevel(lv){S.lv=lv;store.set('pp-lv',lv);[S.yaw,S.pitch]=CAM['cam-iso
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(e.detail>0)b.blur();
   if(b.dataset.lv){setLevel(b.dataset.lv);return}const a=b.dataset.a;
   if(CAM[a]){if(LV[S.lv].orbit){[S.yaw,S.pitch]=CAM[a];draw()}return}if(ACT[a])ACT[a]()});
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.body.dataset.mode==='sketch')return;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.body.dataset.mode==='sketch'||!document.getElementById('saveOv').hidden||e.target.closest&&e.target.closest('input'))return;
   if(e.target.closest&&e.target.closest('button,summary')&&(e.key===' '||e.key==='Enter'))return;
   const m={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',q:'spinL',e:'spinR',w:'tipB',s:'tipF',a:'tipL',d:'tipR',' ':'drop',z:'lift',backspace:'lift',h:'show'}[e.key.toLowerCase()];
   if(m){e.preventDefault();ACT[m]()}});
@@ -453,6 +475,7 @@ const mo=new MutationObserver(()=>draw());mo.observe(document.documentElement,{a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
 if(document.fonts)document.fonts.ready.then(()=>draw());
 showCount();setLevel(S.lv);
+window.PP={cv,state:()=>({lv:S.lv,count:S.count,sess:S.sess})};
 }
 </script>
 <script>
@@ -478,10 +501,10 @@ const STARTER=[
   ['Rectangular block',()=>[B(0,0,0,3,2,2)]],
   ['L-shaped block',()=>[B(0,0,0,3,2,1),B(0,0,1,1,2,2)]],
   ['Step block',()=>[B(0,0,0,3,2,1),B(0,1,1,3,2,2)]],
-  ['Wall on a slab',()=>[B(0,0,0,3,3,1),B(0,1,1,3,2,3)]],
+  ['Block with a corner cut',()=>[B(0,0,0,3,2,1),B(0,1,1,3,2,2),B(0,0,1,2,1,2)]],
   ['Notched block',()=>[B(0,0,0,1,2,2),B(2,0,0,3,2,2),B(1,0,0,2,2,1)]],
   ['T-shaped block',()=>[B(0,0,0,3,1,2),B(1,1,0,2,3,2)]],
-  ['Block with a corner cut',()=>[B(0,0,0,3,2,1),B(0,1,1,3,2,2),B(0,0,1,2,1,2)]],
+  ['Wall on a slab',()=>[B(0,0,0,3,3,1),B(0,1,1,3,2,3)]],
   ['Two steps',()=>[B(0,0,0,2,3,1),B(0,1,1,2,3,2),B(0,2,2,2,3,3)]]];
 const SIMPLE=[
   ['Stepped footing',()=>[B(0,0,0,5,4,1),B(1,1,1,4,3,2),B(2,1,2,3,3,4)]],
@@ -502,12 +525,13 @@ const ADV0=[
   ['Wedge on a slab',()=>[B(0,0,0,4,3,1),prism(1,0,3,[[1,1],[3,1],[1,2]])]]];
 const ADV=['Chamfered column base','Wedge on a slab','Road embankment','Gravity retaining wall','Shed with a sloped roof','Loading dock with ramp','Retaining wall with battered stem','Gable-roof building'].map(n=>ADV0.find(c=>c[0]===n));
 function randBlocks(lv){
-  const cfg=[{W:[3],D:[2],hm:2,z:0,ds:2},{W:[3,4],D:[2,3],hm:3,z:0,ds:2},{W:[3,4],D:[2,3],hm:3,z:.12,ds:3}][lv];
+  const cfg=[{W:[3],D:[2],hm:2,z:0,ds:2,mono:1},{W:[3,4],D:[2,3],hm:3,z:0,ds:2},{W:[3,4],D:[2,3],hm:3,z:.12,ds:3}][lv];
   for(let t=0;t<400;t++){const W=pick(cfg.W),D=pick(cfg.D),h=[];
     for(let x=0;x<W;x++){h[x]=[];for(let y=0;y<D;y++)h[x][y]=Math.random()<cfg.z?0:1+rnd(cfg.hm)}
     const cells=[];for(let x=0;x<W;x++)for(let y=0;y<D;y++)if(h[x][y])cells.push([x,y]);
     const hs=new Set(cells.map(([x,y])=>h[x][y]));
     if(hs.size<cfg.ds||cells.length<W*D-2)continue;
+    if(cfg.mono&&h.some((col,x)=>col.some((v,y)=>(y+1<D&&v>col[y+1])||(x>0&&v>h[x-1][y]))))continue;
     if(!cells.some(c=>c[0]===0)||!cells.some(c=>c[0]===W-1)||!cells.some(c=>c[1]===0)||!cells.some(c=>c[1]===D-1))continue;
     const seen=new Set([cells[0].join()]),q=[cells[0]];
     while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=[x+dx,y+dy].join();if(!seen.has(k)&&cells.some(c=>c.join()===k)){seen.add(k);q.push([x+dx,y+dy])}}}
@@ -570,7 +594,7 @@ function newObj(){
   const pidx=new Map(),pinfo=[];for(const pr of prs)for(const pl of pr.planes)if(!pidx.has(pl.id)){pidx.set(pl.id,pinfo.length);pinfo.push(pl.n)}
   const boxPr=[B(0,0,0,dim.W,dim.D,dim.H)],bsol=solve(boxPr,['iso']).iso.vis;
   const boxEdges=boxPr[0].edges.map(([a,b])=>[VIEWS.iso.lat(a),VIEWS.iso.lat(b)]).filter(([a,b])=>pieces(VIEWS.iso,a,b).every(k=>bsol.has(k)));
-  Object.assign(S2,{name,prs,dim,pidx,pinfo,sol:solve(prs),box:bsol,boxEdges,lines:[],undo:[],start:null,fb:null,fbBox:null,hov:null,ans:false,bufs:{},no:S2.no+1});
+  Object.assign(S2,{name,prs,dim,pidx,pinfo,sol:solve(prs),box:bsol,boxEdges,lines:[],undo:[],start:null,fb:null,fbBox:null,hov:null,ans:false,bufs:{},no:S2.no+1,ansUsed:false,boxUsed:false,lastCheck:null});
   setPress('sk-ans',false);
   $('stb').textContent=`${name} · ${dim.W} wide × ${dim.D} deep × ${dim.H} tall`;
   if(S2.guide)setStep(0);else say(`Sketch this ${name.toLowerCase()} in isometric. Start at the <b>orange dot</b>: it's the front-right bottom corner of the object's overall box.`);
@@ -687,7 +711,7 @@ function check(){
   if(!obj.size){say('Nothing drawn with the object pen yet. Construction lines don\'t get checked.');return}
   const ans=S2.sol.iso.vis,ok=new Set(),extra=new Set(),miss=new Set();
   for(const k of obj)(ans.has(k)?ok:extra).add(k);for(const k of ans)if(!obj.has(k))miss.add(k);
-  S2.fb={ok,extra,miss};S2.start=null;
+  S2.fb={ok,extra,miss};S2.start=null;S2.lastCheck={ok:ok.size,total:ans.size,extra:extra.size,miss:miss.size,sig:snap()};
   if(!extra.size&&!miss.size){S2.count++;store.set('ps-n',S2.count);scount();say('<b>That\'s it.</b> Every visible edge, nothing extra. Press New object for another.')}
   else{const ex=[...extra],why=ex.some(k=>S2.sol.iso.hid.has(k))?' One red line is a hidden edge. Isometric sketches leave out lines you can\'t see.'
       :ex.some(k=>S2.sol.iso.none.has(k))?' One red line sits between two surfaces that are flat with each other, so there\'s no edge there.':ex.length?' Red lines don\'t match an edge of the object.':'';
@@ -699,20 +723,20 @@ function boxCheck(){const con=new Set();for(const l of S2.lines)if(l.pen==='con'
 const ACT2={
   'sk-check':check,'sk-undo':()=>{if(S2.undo.length){S2.lines=JSON.parse(S2.undo.pop());S2.fb=null;S2.fbBox=null;S2.start=null;drawIso()}},
   'sk-clear':()=>{if(S2.lines.length)edit(()=>{S2.lines=[]});S2.start=null;drawIso()},
-  'sk-ans':()=>{S2.ans=!S2.ans;setPress('sk-ans',S2.ans);if(S2.ans)say('The answer is in blue. Try tracing it, then hide it and draw it again from the views.');drawIso()},
+  'sk-ans':()=>{S2.ans=!S2.ans;if(S2.ans)S2.ansUsed=true;setPress('sk-ans',S2.ans);if(S2.ans)say('The answer is in blue. Try tracing it, then hide it and draw it again from the views.');drawIso()},
   'sk-new':newObj,'sk-pen-obj':()=>setPen('obj'),'sk-pen-con':()=>setPen('con'),
   'sk-lv':b=>{S2.lv=+b.dataset.v;store.set('ps-lv',S2.lv);markLv();newObj()},
   'sk-adv':()=>{S2.adv=!S2.adv;setPress('sk-adv',S2.adv);newObj();if(S2.adv&&!S2.guide)say(smsg.innerHTML+' Sloped edges can join any two dots: find both ends first, then connect them.')},
   'sk-guide':()=>{S2.guide=!S2.guide;setPress('sk-guide',S2.guide);$('guide').hidden=!S2.guide;if(S2.guide)setStep(0);else{for(const n of['top','front','right'])$('f-'+n).classList.remove('on');setPen('obj');say('Guide off. Draw it your way.');drawSketch()}},
   'sk-link':()=>{S2.link=!S2.link;setPress('sk-link',S2.link);say(S2.link?'Hovering a surface in the views now also lights it up on your grid. That\'s a strong hint, so use it when you\'re stuck.':'Surfaces light up in the views only.');S2.hov=null;drawSketch()},
-  'sk-boxcheck':boxCheck,'sk-boxdraw':()=>{edit(()=>{for(const[a,b]of S2.boxEdges)S2.lines.push({a,b,pen:'con'})});say('Box drawn with construction lines. Now press Next step.');drawIso()},
+  'sk-boxcheck':boxCheck,'sk-boxdraw':()=>{S2.boxUsed=true;edit(()=>{for(const[a,b]of S2.boxEdges)S2.lines.push({a,b,pen:'con'})});say('Box drawn with construction lines. Now press Next step.');drawIso()},
   'sk-next':()=>setStep(Math.min(3,S2.step+1)),
   'sk-hidecon':()=>{S2.hideCon=!S2.hideCon;setPress('sk-hidecon',S2.hideCon);drawIso()}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(b&&b.dataset.mode){setMode(b.dataset.mode);return}
   if(b&&ACT2[b.dataset.a]){ACT2[b.dataset.a](b);return}
   const li=e.target.closest('#steps li');if(li&&!b)setStep(+li.dataset.s)});
-addEventListener('keydown',e=>{if(document.body.dataset.mode!=='sketch')return;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('saveOv').hidden){closeSave();return}if(document.body.dataset.mode!=='sketch'||!$('saveOv').hidden)return;
   if(e.key==='Escape'){S2.start=null;drawIso()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();ACT2['sk-undo']()}});
 
@@ -729,6 +753,65 @@ window.__ppTest=()=>{const bad=[],lists=[...STARTER,...SIMPLE,...ADV].map(([n,f]
   for(const[n,prs]of lists)for(const vn in VIEWS){const V=VIEWS[vn],cand=new Set();for(const pr of prs)for(const[a,b]of pr.edges)for(const k of pieces(V,V.lat(a),V.lat(b)))cand.add(k);
     let vis=0;for(const k of cand){const r=classify(V,prs,k,3);if(new Set(r).size>1)bad.push(n+' '+vn+' '+k+' '+r);if(r[0]==='v')vis++}if(!vis)bad.push(n+' '+vn+' empty')}
   return bad};
+/* ---------- save image + start over ---------- */
+const LVN={easy:'Warm-up',medium:'Read the drawings',hard:'Expert sheet'},SKN=['Starter','Building','Challenge'];
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);crypto.getRandomValues(r);const s=[...r].map(v=>A[v%A.length]).join('');return s.slice(0,3)+'-'+s.slice(3)}
+function rr(x,X,Y,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)}
+function fitDraw(x,src,X,Y,w,h){if(!src.width||!src.height)return;const s=Math.min(w/src.width,h/src.height),dw=src.width*s,dh=src.height*s;x.drawImage(src,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)}
+function makeImage(name){
+  const mode=document.body.dataset.mode,code=newCode(),when=new Date().toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+  const cs=getComputedStyle(document.body),bg=cs.backgroundColor,ink=cs.color,mute=getComputedStyle($('scount')).color,card=getComputedStyle($('sfig').hidden?$('fig'):$('fig')).backgroundColor;
+  const W=1600,H=1030,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='Barlow,sans-serif',FC="'Barlow Semi Condensed',Barlow,sans-serif";
+  x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.save();x.beginPath();x.rect(0,136,W,H-136);x.clip();x.globalAlpha=.06;x.fillStyle=ink;x.font=`600 22px ${F}`;x.translate(W/2,H/2);x.rotate(-Math.PI/7);
+  for(let yy=-900;yy<900;yy+=90)for(let xx=-1100;xx<1100;xx+=330)x.fillText(`${code}  ${name}`,xx+(yy/90%2?165:0),yy);x.restore();
+  x.fillStyle=ink;x.font=`800 46px ${FC}`;x.fillText('Plan & Place',48,82);
+  x.fillStyle=mute;x.font=`500 24px ${F}`;x.fillText(mode==='sketch'?'Isometric sketch':'Place blocks',48,116);
+  x.textAlign='right';x.fillStyle=ink;x.font=`600 32px ${F}`;x.fillText(name,W-260,72);x.fillStyle=mute;x.font=`400 22px ${F}`;x.fillText(when,W-260,106);
+  rr(x,W-236,40,188,76,12);x.strokeStyle='#f26a1b';x.lineWidth=3;x.stroke();x.textAlign='center';x.fillStyle=mute;x.font=`500 16px ${F}`;x.fillText('Code',W-142,64);
+  x.fillStyle='#f26a1b';x.font=`700 30px ${F}`;x.fillText(code,W-142,100);x.textAlign='left';
+  const panel=(X,Y,w,h)=>{rr(x,X,Y,w,h,18);x.fillStyle='#1d438f';x.fill()};
+  const lines=[];
+  if(mode==='sketch'){
+    const keep={ans:S2.ans,hov:S2.hov,start:S2.start,cur:S2.cur,fb:S2.fb,fbBox:S2.fbBox};Object.assign(S2,{ans:false,hov:null,start:null,cur:null,fb:null,fbBox:null});drawSketch();
+    rr(x,48,148,900,752,18);x.fillStyle=card;x.fill();fitDraw(x,scv,64,160,868,728);
+    panel(980,148,572,752);x.fillStyle='#fff';x.font=`600 26px ${FC}`;x.fillText('Given views',1004,190);
+    const vw=250,sc=vw/VC.top.width,th=VC.top.height*sc,fh=VC.front.height*sc;
+    x.drawImage(VC.top,1004,212,vw,th);x.drawImage(VC.front,1004,212+th+44,vw,fh);x.drawImage(VC.right,1004+vw+24,212+th+44,vw,VC.right.height*sc);
+    x.font=`400 17px ${F}`;x.fillText('Top view',1004,212+th+22);x.fillText('Front view',1004,212+th+44+fh+24);x.fillText('Right side view',1004+vw+24,212+th+44+fh+24);
+    Object.assign(S2,keep);drawSketch();
+    const d=S2.dim,lc=S2.lastCheck,cur=lc&&lc.sig===snap();
+    lines.push(`${S2.name} · ${d.W} wide × ${d.D} deep × ${d.H} tall · Level: ${SKN[S2.lv]}${S2.adv?' (advanced shapes)':''}`);
+    lines.push(cur?(lc.miss||lc.extra?`Checked: ${lc.ok} of ${lc.total} edge segments right, ${lc.miss} missing, ${lc.extra} extra`:'Checked: every edge right, nothing extra'):'Not checked in this exact form');
+    lines.push(`Answer shown: ${S2.ansUsed?'yes':'no'}${S2.guide?' · Box method guide on':''}${S2.boxUsed?' · Box drawn by the guide':''}`);
+  }else{
+    const P=window.PP.state(),ss=P.sess;
+    rr(x,48,148,900,752,18);x.fillStyle=card;x.fill();fitDraw(x,window.PP.cv,64,160,868,728);
+    panel(980,148,572,752);x.fillStyle='#fff';x.font=`600 26px ${FC}`;x.fillText('This visit',1004,196);
+    const row=(lab,val,y)=>{x.font=`400 20px ${F}`;x.globalAlpha=.85;x.fillText(lab,1004,y);x.globalAlpha=1;x.font=`700 48px ${FC}`;x.fillText(val,1004,y+52)};
+    row('Pieces placed',String(ss.placed),250);
+    row('Warm-up · Read the drawings · Expert sheet',`${ss.by.easy} · ${ss.by.medium} · ${ss.by.hard}`,370);
+    row('Times "Show me" was used',String(ss.shown),490);
+    row('Placed on this device, all time',String(P.count),610);
+    x.font=`400 20px ${F}`;x.globalAlpha=.85;x.fillText('Level on screen: '+LVN[P.lv],1004,760);x.globalAlpha=1;
+    lines.push('The picture on the left is the pocket on screen when this image was saved.');
+  }
+  x.fillStyle=ink;x.font=`500 21px ${F}`;lines.forEach((t,i)=>x.fillText(t,48,936+i*28));
+  return{url:c.toDataURL('image/png'),code};
+}
+let lastFocus=null;
+function openSave(){lastFocus=document.activeElement;$('saveOv').hidden=false;$('sOut').hidden=true;const n=$('sname');n.value=store.get('pp-name','');n.focus()}
+function closeSave(){$('saveOv').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('sClose').addEventListener('click',closeSave);
+$('saveOv').addEventListener('click',e=>{if(e.target.id==='saveOv')closeSave()});
+$('sMake').addEventListener('click',()=>{const n=$('sname').value.trim();if(!n){$('sname').focus();$('sname').placeholder='Type your name first';return}
+  store.set('pp-name',n);const{url,code}=makeImage(n);$('sImg').src=url;const a=$('sDl');a.href=url;
+  a.download=`plan-and-place-${document.body.dataset.mode}-${n.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${code}.png`;$('sCode').textContent=code;$('sOut').hidden=false});
+$('sname').addEventListener('keydown',e=>{if(e.key==='Enter')$('sMake').click()});
+ACT2.save=openSave;
+$('resetBtn').addEventListener('click',()=>{$('resetBtn').hidden=true;$('resetAsk').hidden=false});
+$('resetNo').addEventListener('click',()=>{$('resetBtn').hidden=false;$('resetAsk').hidden=true});
+$('resetYes').addEventListener('click',()=>{try{for(const k of Object.keys(localStorage))if(/^p[ps]-/.test(k)&&k!=='pp-name')localStorage.removeItem(k)}catch(e){}location.reload()});
 function markLv(){document.querySelectorAll('[data-a=sk-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S2.lv))}
 markLv();scount();setMode(location.hash.slice(1));
 }
