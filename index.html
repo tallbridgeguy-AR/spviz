@@ -254,7 +254,7 @@ body[data-mode=sketch] .modes,body[data-mode=sketch] #count,body[data-mode=place
     <div class="grp"><h3>Setup</h3><div class="row"><button class="tog" data-a="p-done" aria-pressed="false">One-point</button><button class="tog" data-a="p-dtwo" aria-pressed="true">Two-point</button>
       <button class="tog" data-a="p-dhigh" aria-pressed="true">Eye above the object</button></div>
       <div class="row" style="margin-top:6px"><button class="tog" data-a="p-lv" data-v="0" aria-pressed="true">Box with unit marks</button><button class="tog" data-a="p-lv" data-v="1" aria-pressed="false">Box only</button><button class="tog" data-a="p-lv" data-v="2" aria-pressed="false">Front edge only</button><button data-a="p-dnew">New object</button></div>
-      <h3 style="margin-top:12px">Pen</h3><div class="row"><button class="tog" data-a="p-pobj" aria-pressed="true">Object line</button><button class="tog" data-a="p-pcon" aria-pressed="false">Construction line</button><button class="tog" data-a="p-pdel" aria-pressed="false">Eraser</button></div></div>
+      <h3 style="margin-top:12px">Pen</h3><div class="row"><button class="tog" data-a="p-pobj" aria-pressed="true">Object line</button><button class="tog" data-a="p-pcon" aria-pressed="false">Construction line</button><button class="tog" data-a="p-ptrim" aria-pressed="false">Trim</button><button class="tog" data-a="p-pdel" aria-pressed="false">Eraser</button></div></div>
     <div class="grp"><h3>Your drawing</h3><div class="row"><button class="check" data-a="p-dcheck">Check my drawing</button><button data-a="p-dundo">Undo</button><button data-a="p-dclear">Clear</button>
       <button class="tog" data-a="p-dans" aria-pressed="false">Show answer</button><button class="tog" data-a="p-dguide" aria-pressed="false">Step-by-step guide</button><button data-a="save">Save image</button></div></div>
   </div>
@@ -975,7 +975,7 @@ const near=(pts,p,tol)=>{let best=null,bd=tol;for(const q of pts){const d=Math.h
 function dResolve(s,c){const D=PE.dr,tol=12/PT.k,pts=dSnaps(),sn=near(pts,c,tol);if(sn)return{p:sn};
   const dirs=[[0,1]];if(!D.sc.o.two)dirs.push([1,0]);for(const v of D.sc.vps){const dx=v.x-s[0],dy=-s[1],L=Math.hypot(dx,dy);if(L>1e-6)dirs.push([dx/L,dy/L])}
   let best=null,bd=10/PT.k;for(const u of dirs){const t=(c[0]-s[0])*u[0]+(c[1]-s[1])*u[1],q=[s[0]+u[0]*t,s[1]+u[1]*t],pd=Math.hypot(c[0]-q[0],c[1]-q[1]);if(pd<bd&&Math.abs(t)>1e-3){bd=pd;best={u,q}}}
-  if(!best)return null;const far=[s[0]+best.u[0]*1e3,s[1]+best.u[1]*1e3],back=[s[0]-best.u[0]*1e3,s[1]-best.u[1]*1e3],xs=[];
+  if(!best){const ol=onLine(c,8/PT.k);return ol?{p:ol}:null}const far=[s[0]+best.u[0]*1e3,s[1]+best.u[1]*1e3],back=[s[0]-best.u[0]*1e3,s[1]-best.u[1]*1e3],xs=[];
   for(const[a,b]of dLines()){const x=segX(back,far,a,b);if(x)xs.push(x)}for(const p of pts){const t=(p[0]-s[0])*best.u[0]+(p[1]-s[1])*best.u[1];if(Math.hypot(p[0]-s[0]-best.u[0]*t,p[1]-s[1]-best.u[1]*t)<1e-6)xs.push(p)}
   const x2=near(xs,best.q,tol);return{p:x2||best.q}}
 const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6;
@@ -1006,6 +1006,7 @@ function drawDraw(){const D=PE.dr;if(!D.sc)return newDraw();const sc=D.sc,G2=D.g
   if(D.ans)for(const[a,b]of sc.segs)pline(a,b,'rgba(63,125,242,.5)',6);
   for(const l of D.lines)if(l.pen==='con'&&!D.hideCon)pline(l.a,l.b,inkA(.35),1.3);
   if(D.pen==='del'&&D.hl>=0&&D.lines[D.hl]){const l=D.lines[D.hl];pline(l.a,l.b,'rgba(216,53,42,.35)',9)}
+  if(D.pen==='trim'&&D.hl>=0&&D.lines[D.hl]&&D.hc){const t=trimPiece(D.hl,D.hc);pline(t.p0,t.p1,'rgba(216,53,42,.4)',9)}
   if(D.fb){for(const r of D.fb.runs)pline(r.a,r.b,r.c,r.w,r.dash)}else for(const l of D.lines)if(l.pen==='obj')pline(l.a,l.b,inkC(),2.6);
   if(D.start){const s=pT(D.start);pctx.beginPath();pctx.arc(s[0],s[1],5,0,7);pctx.fillStyle=D.pen==='obj'?inkC():inkA(.5);pctx.fill();
     if(D.cur){const c=pF(...D.cur),r=dResolve(D.start,c),e=r?pT(r.p):D.cur;pctx.beginPath();pctx.moveTo(s[0],s[1]);pctx.lineTo(e[0],e[1]);pctx.strokeStyle=r?inkA(.5):'rgba(216,53,42,.5)';pctx.lineWidth=2;pctx.setLineDash([4,4]);pctx.stroke();pctx.setLineDash([])}}}
@@ -1051,7 +1052,12 @@ const PSTEPS=[
 function setPStep(s){const D=PE.dr;D.step=s;const list=PSTEPS[D.level];
   $('psteps').innerHTML=list.map((f,i)=>`<li data-ps="${i}" class="${i===s?'on':''}">${f().replace(/<b>(.*?)<\/b>.*/,'<b>$1</b>')}<span class="b">${D.level===2&&i===1?'<button data-a="p-boxdraw">Show the true box</button>':''}${i<3?'<button data-a="p-next">Next step</button>':`<button class="tog" data-a="p-hidecon" aria-pressed="${D.hideCon}">Hide construction lines</button>`}</span></li>`).join('');
   setPPen(D.level===2?(D.two?(s<2?'con':'obj'):(s===0?'obj':s===1?'con':'obj')):(s===1?'con':'obj'));psay(list[s]());drawDraw()}
-function setPPen(p){PE.dr.pen=p;PE.dr.start=null;PE.dr.hl=-1;setPress('p-pobj',p==='obj');setPress('p-pcon',p==='con');setPress('p-pdel',p==='del');pcv.style.cursor=p==='del'?'pointer':'';if(PE.dr.sc)drawDraw()}
+function setPPen(p){PE.dr.pen=p;PE.dr.start=null;PE.dr.hl=-1;setPress('p-pobj',p==='obj');setPress('p-pcon',p==='con');setPress('p-pdel',p==='del');setPress('p-ptrim',p==='trim');pcv.style.cursor=p==='del'||p==='trim'?'pointer':'';if(PE.dr.sc)drawDraw()}
+function onLine(c,tol){let best=null,bd=tol;for(const[a,b]of dLines()){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)continue;const t=Math.max(0,Math.min(1,((c[0]-a[0])*dx+(c[1]-a[1])*dy)/L2)),q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-c[0],q[1]-c[1]);if(d<bd){bd=d;best=q}}return best}
+function trimPiece(i,c){const D=PE.dr,l=D.lines[i],a=l.a,b=l.b,dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy,tc=((c[0]-a[0])*dx+(c[1]-a[1])*dy)/L2,ts=[0,1];
+  const others=D.lines.filter((m,j)=>j!==i&&!(m.pen==='con'&&D.hideCon)).map(m=>[m.a,m.b]).concat(D.g.lines);
+  for(const[p,q]of others){const x=segX(a,b,p,q);if(x){const t=((x[0]-a[0])*dx+(x[1]-a[1])*dy)/L2;if(t>1e-6&&t<1-1e-6)ts.push(t)}}
+  const t0=Math.max(...ts.filter(t=>t<=tc)),t1=Math.min(...ts.filter(t=>t>=tc)),at=t=>[a[0]+dx*t,a[1]+dy*t];return{t0,t1,p0:at(t0),p1:at(t1),a,b,pen:l.pen}}
 function pNearLine(c){const D=PE.dr;let best=-1,bd=10/PT.k;D.lines.forEach((l,i)=>{if(l.pen==='con'&&D.hideCon)return;const d=distSeg(c,l.a,l.b);if(d<bd){bd=d;best=i}});return best}
 /* pointer handling on the perspective canvas */
 pcv.addEventListener('pointerdown',e=>{if(!PT)return;const r=pcv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=pF(x,y);
@@ -1065,9 +1071,10 @@ pcv.addEventListener('pointerdown',e=>{if(!PT)return;const r=pcv.getBoundingClie
     F.done=false;drawFind();return}
   if(PE.view!=='draw')return;const D=PE.dr,tol=12/PT.k;
   if(D.pen==='del'){const i=pNearLine(c);if(i>=0){D.undo.push(JSON.stringify(D.lines));D.lines.splice(i,1);D.fb=null;D.hl=-1}drawDraw();return}
-  if(!D.start){const s=near(dSnaps(),c,tol);if(s){D.start=s}
-    else{const i=D.lines.findIndex(l=>{if(l.pen==='con'&&D.hideCon)return false;const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],L2=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((c[0]-l.a[0])*dx+(c[1]-l.a[1])*dy)/L2));return Math.hypot(l.a[0]+t*dx-c[0],l.a[1]+t*dy-c[1])<8/PT.k});
-      if(i>=0){D.undo.push(JSON.stringify(D.lines));D.lines.splice(i,1);D.fb=null}else psay('Start a line on a marked point: a vanishing point, the orange corner, a tick or dot, a line end, or a place where two lines cross. To remove a line, use the Eraser.')}}
+  if(D.pen==='trim'){const i=pNearLine(c);if(i>=0){const t=trimPiece(i,c),keep=[];if(t.t0>1e-6)keep.push({a:t.a,b:t.p0,pen:t.pen});if(t.t1<1-1e-6)keep.push({a:t.p1,b:t.b,pen:t.pen});
+    D.undo.push(JSON.stringify(D.lines));D.lines.splice(i,1,...keep);D.fb=null;D.hl=-1}drawDraw();return}
+  if(!D.start){const s=near(dSnaps(),c,tol)||onLine(c,8/PT.k);if(s)D.start=s;
+    else psay('Start a line on a marked point, a line end, a crossing, or anywhere along a line you\'ve drawn. To remove a line, use the Eraser or Trim.')}
   else{const res=dResolve(D.start,c);
     if(!res)psay('Lines run straight up'+(D.sc.o.two?'':', straight across')+', toward a vanishing point, or end on a marked point. Move closer to one of those.');
     else if(Math.hypot(res.p[0]-D.start[0],res.p[1]-D.start[1])<1e-6)D.start=null;
@@ -1077,11 +1084,11 @@ pcv.addEventListener('pointerdown',e=>{if(!PT)return;const r=pcv.getBoundingClie
   drawDraw()});
 pcv.addEventListener('pointermove',e=>{if(!PT)return;const r=pcv.getBoundingClientRect();
   if(PE.view==='find'&&PE.fd.start){PE.fd.cur=[e.clientX-r.left,e.clientY-r.top];drawFind()}
-  if(PE.view==='draw'&&PE.dr.pen==='del'){const i=pNearLine(pF(e.clientX-r.left,e.clientY-r.top));if(i!==PE.dr.hl){PE.dr.hl=i;drawDraw()}return}
+  if(PE.view==='draw'&&(PE.dr.pen==='del'||PE.dr.pen==='trim')){const c=pF(e.clientX-r.left,e.clientY-r.top),i=pNearLine(c);PE.dr.hl=i;PE.dr.hc=c;drawDraw();return}
   if(PE.view==='draw'&&PE.dr.start){PE.dr.cur=[e.clientX-r.left,e.clientY-r.top];drawDraw()}});
 function setPView(v){PE.view=v;document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pv===v));
   for(const n of['explore','find','draw'])$('pc-'+n).hidden=n!==v;$('pguide').hidden=!(v==='draw'&&PE.dr.guide);
-  $('phint').textContent={explore:'Move the sliders and watch the horizon and vanishing points.',find:'Click two corners on one edge to extend it.',draw:'Start on a marked point. Lines snap up, toward a vanishing point, or to crossings. Esc stops a chain. Eraser removes lines.'}[v];
+  $('phint').textContent={explore:'Move the sliders and watch the horizon and vanishing points.',find:'Click two corners on one edge to extend it.',draw:'Start on a marked point. Lines snap up, toward a vanishing point, to crossings, or onto other lines. Trim cuts back to a crossing.'}[v];
   pDraw();if(v==='draw'&&PE.dr.guide)setPStep(PE.dr.step)}
 function pDraw(){if(document.body.dataset.mode!=='perspective')return;if(PE.view==='explore')drawExplore();else if(PE.view==='find')drawFind();else{drawDraw();drawObjThumb()}}
 Object.assign(ACT2,{
@@ -1096,7 +1103,8 @@ Object.assign(ACT2,{
   'p-done':()=>{PE.dr.two=false;setPress('p-done',true);setPress('p-dtwo',false);newDraw()},'p-dtwo':()=>{PE.dr.two=true;setPress('p-done',false);setPress('p-dtwo',true);newDraw()},
   'p-lv':b=>{PE.dr.level=+b.dataset.v;document.querySelectorAll('[data-a=p-lv]').forEach(x=>x.setAttribute('aria-pressed',x===b));newDraw()},
   'p-dhigh':()=>{PE.dr.high=!PE.dr.high;setPress('p-dhigh',PE.dr.high);newDraw()},'p-dnew':newDraw,
-  'p-pobj':()=>setPPen('obj'),'p-pcon':()=>setPPen('con'),'p-pdel':()=>{setPPen('del');psay('Eraser: click a line to remove it. Pick a pen again to keep drawing.')},'p-dcheck':drawCheck,
+  'p-pobj':()=>setPPen('obj'),'p-pcon':()=>setPPen('con'),'p-ptrim':()=>{setPPen('trim');psay('Trim: click the part of a line you want gone. It\'s cut back to the nearest crossing, so you can draw long and trim to fit.')},
+  'p-pdel':()=>{setPPen('del');psay('Eraser: click a line to remove it. Pick a pen again to keep drawing.')},'p-dcheck':drawCheck,
   'p-dundo':()=>{const D=PE.dr;if(D.undo.length){D.lines=JSON.parse(D.undo.pop());D.fb=null;D.start=null;drawDraw()}},
   'p-dclear':()=>{const D=PE.dr;D.undo.push(JSON.stringify(D.lines));D.lines=[];D.fb=null;D.start=null;drawDraw()},
   'p-dans':()=>{const D=PE.dr;D.ans=!D.ans;if(D.ans)D.ansUsed=true;setPress('p-dans',D.ans);drawDraw()},
