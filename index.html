@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan &amp; Place</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly site trailer, low stakes, no scores; a practice yard, not an exam.
+   IDEA: an excavation on a job site plus the blueprint sheet that describes it.
+   PICTURE: the 3D pit with a safety-orange block, beside a blueprint of the pocket.
+   COLOUR and TYPE: concrete grey, safety orange, blueprint blue; Barlow (highway-sign lettering).
+   LAYOUT: site left, sheet + controls right; stacks site, sheet, controls on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141619);--ink:light-dark(#1a1b1e,#ecebe6);--mute:light-dark(#5b5d63,#a5a7ad);--line:light-dark(#dedad2,#2e3238);--card:light-dark(#ffffff,#1c1f24);--bp:#1d438f;--orange:#f26a1b;--concrete:light-dark(#bbb4a8,#8d8679);--glass:#3f7df2;--bad:#d8352a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(34px,5vw,50px)/1.05 'Barlow Semi Condensed',Barlow,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--orange)}
+.top p{margin:.4em 0 0;color:var(--mute);max-width:62ch;font-size:17px}
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px/1.15 Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--mute)}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.modes button{display:grid;text-align:left;padding:6px 14px}
+.modes small{font-size:13px;color:var(--mute)}
+.modes [aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.modes [aria-checked=true] small{color:inherit;opacity:.75}
+kbd{font:600 12px/1 Barlow,sans-serif;padding:2px 5px;border:1px solid currentColor;border-radius:4px;opacity:.6;margin-left:4px}
+.play{padding-top:0}
+.play .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative;height:clamp(360px,64vh,640px);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.fig canvas.locked{cursor:default}
+.cam{position:absolute;top:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap}
+.cam button{min-height:36px;padding:0 10px;font-size:14px;background:color-mix(in srgb,var(--card) 85%,transparent)}
+.hint{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+#msg{min-height:3.2em;font-size:17px;margin:12px 2px 0}
+#msg b{font-weight:600}
+.sheet{background:var(--bp);color:#fff;border-radius:16px;padding:16px 18px 12px;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:16px 16px}
+.sheet h2{font:600 18px/1.2 'Barlow Semi Condensed',sans-serif;margin:0 0 12px}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:end}
+.view{margin:0}
+.vbox{display:flex;align-items:flex-end;min-height:60px}
+.vbox svg{display:block;width:100%;height:auto}
+.gone .vbox{border:1.5px dashed rgba(255,255,255,.45);border-radius:8px;min-height:96px;align-items:center;justify-content:center;font-size:13px;opacity:.85;padding:8px;text-align:center}
+.view figcaption{font-size:13px;margin-top:6px;opacity:.9;line-height:1.3}
+.legend{font-size:13px;line-height:1.4;align-self:start}
+.legend p{margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.legend i{flex:none;width:26px;height:0;border-top:2.2px solid #fff}
+.legend i.d{border-top-style:dashed}
+.legend b{flex:none;width:26px;text-align:center}
+.tblock{margin-top:12px;border-top:1px solid rgba(255,255,255,.35);padding-top:8px;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;opacity:.9}
+.controls{margin-top:18px;display:grid;gap:16px}
+.grp h3{font:600 15px/1.2 'Barlow Semi Condensed',sans-serif;margin:0 0 6px;color:var(--mute)}
+.turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.turn button{font-size:14px;padding:0 6px}
+.mv{display:flex;gap:14px;align-items:start;flex-wrap:wrap}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:6px;flex:none}
+.pad button{padding:0;font-size:19px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.acts{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 180px}
+.acts button{flex:1 1 auto}
+.drop{flex:1 1 100%!important;min-height:52px;background:var(--orange);color:#fff;border-color:transparent;font-weight:600;font-size:18px}
+.drop:hover:not(:disabled){border-color:transparent;filter:brightness(1.06)}
+.foot{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
+.foot summary{cursor:pointer;color:var(--ink);font-weight:600}
+.foot ul{margin:8px 0 0;padding-left:1.2em}
+.foot p{margin:0 0 8px}
+@media(max-width:880px){.play .wrap,.foot .wrap{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(320px,56vh,520px)}}
+@media(max-width:420px){.turn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div><h1>Plan <span>&amp;</span> Place</h1>
+  <p>Read the drawings, turn the block, drop it into the pocket. Seeing in 3D is a skill you build with practice, like sketching. Nothing here is scored or sent anywhere.</p></div>
+  <div class="modes" role="radiogroup" aria-label="Level">
+    <button role="radio" data-lv="easy"><span>Warm-up</span><small>Pocket visible</small></button>
+    <button role="radio" data-lv="medium"><span>Read the drawings</span><small>Pocket covered</small></button>
+    <button role="radio" data-lv="hard"><span>Expert sheet</span><small>Two views, fixed camera</small></button>
+  </div>
+</div></header>
+
+<main class="band play"><div class="wrap">
+  <section aria-label="Job site">
+    <div class="fig" id="fig">
+      <canvas id="cv" aria-label="3D view of the pit and the block"></canvas>
+      <div class="cam" id="cam">
+        <button data-a="cam-iso">3D</button><button data-a="cam-front">Front</button><button data-a="cam-top">Top</button><button data-a="cam-right">Right</button>
+      </div>
+      <span class="hint" id="hint">Drag to look around</span>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <aside>
+    <div class="sheet">
+      <h2>Drawings of the pocket</h2>
+      <div class="views" id="views"></div>
+      <div class="tblock"><span id="tb1"></span><span>1 square = 1 block</span></div>
+    </div>
+    <div class="controls">
+      <div class="grp"><h3>Turn the block</h3>
+        <div class="turn">
+          <button data-a="spinL">Spin left<kbd>Q</kbd></button>
+          <button data-a="tipB">Tip to back<kbd>W</kbd></button>
+          <button data-a="tipL">Tip to left<kbd>A</kbd></button>
+          <button data-a="spinR">Spin right<kbd>E</kbd></button>
+          <button data-a="tipF">Tip to front<kbd>S</kbd></button>
+          <button data-a="tipR">Tip to right<kbd>D</kbd></button>
+        </div>
+      </div>
+      <div class="grp"><h3>Slide it, then drop it</h3>
+        <div class="mv">
+          <div class="pad">
+            <button class="u" data-a="up" aria-label="Slide away">&uarr;</button>
+            <button class="l" data-a="left" aria-label="Slide left">&larr;</button>
+            <button class="d" data-a="down" aria-label="Slide toward you">&darr;</button>
+            <button class="r" data-a="right" aria-label="Slide right">&rarr;</button>
+          </div>
+          <div class="acts">
+            <button class="drop" data-a="drop">Drop it in<kbd>Space</kbd></button>
+            <button data-a="lift" id="liftBtn">Lift back up<kbd>Z</kbd></button>
+            <button data-a="show">Show me<kbd>H</kbd></button>
+            <button data-a="next">New pocket</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div></main>
+
+<footer class="band foot"><div class="wrap">
+  <div>
+    <p><b style="color:var(--ink)">Why bother?</b> Reading plans and elevations and turning objects in your head is what you'll do all semester in 3D modeling software. Practice makes it noticeably easier, and the people who struggle at first usually improve the most.</p>
+    <p id="count"></p>
+  </div>
+  <details><summary>How to play</summary>
+    <ul>
+      <li>The pocket is an empty space in the ground. The blue sheet shows it in a top view (plan) and front and right side views (elevations).</li>
+      <li>Turn the orange block until it matches the pocket's shape, slide it over the spot, and drop it.</li>
+      <li>Wrong turn? Nothing lost. Lift it back up and try again, or press Show me.</li>
+      <li>Keyboard: Q/E spin, W/S tip back or front, A/D tip left or right, arrow keys slide, Space drops, Z lifts, H shows the answer.</li>
+      <li>On screens you can drag the 3D view to look around (not on Expert sheet).</li>
+    </ul>
+  </details>
+</div></footer>
+
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),fig=document.getElementById('fig');
+const msgEl=document.getElementById('msg'),viewsEl=document.getElementById('views');
+const k3=p=>p.join(',');
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const LV={
+  easy:{W:3,D:3,H:7,set:'easy',hide:false,orbit:true,num:true,two:false,
+    intro:'The see-through blue cells are the pocket. Turn the orange block to match, slide it over, and drop it in.'},
+  medium:{W:4,D:4,H:8,set:'mid',hide:true,orbit:true,num:true,two:false,
+    intro:'The pocket is covered over. Use the drawings to work out its shape and where it is, then turn the block to match.'},
+  hard:{W:4,D:4,H:8,set:'hard',hide:true,orbit:false,num:false,two:true,
+    intro:'Two drawings, no depth numbers, and the camera stays put. Picture the pocket in your head, then turn the block.'}
+};
+const P={
+  tri:[[0,0,0],[1,0,0],[0,1,0]],
+  L:[[0,0,0],[1,0,0],[2,0,0],[2,1,0]],
+  T:[[0,0,0],[1,0,0],[2,0,0],[1,1,0]],
+  S:[[0,0,0],[1,0,0],[1,1,0],[2,1,0]],
+  tripod:[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],
+  screwA:[[0,0,0],[1,0,0],[1,1,0],[1,1,1]],
+  screwB:[[0,0,0],[0,1,0],[1,1,0],[1,1,1]],
+  P5:[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,2,0]],
+  L5:[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[3,1,0]],
+  Y5:[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[1,1,0]],
+  V5:[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[0,2,0]],
+  C5:[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1]],
+  K5:[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[0,0,1]],
+  Z5:[[0,0,0],[1,0,0],[1,1,0],[1,1,1],[2,1,1]]
+};
+const SETS={easy:['tri','L','T','S','tripod','screwA','screwB'],
+  mid:['L','T','S','tripod','screwA','screwB','P5','V5','C5'],
+  hard:['P5','L5','Y5','V5','C5','K5','Z5','screwA','screwB','tripod']};
+
+const norm=c=>{const m=[0,1,2].map(i=>Math.min(...c.map(p=>p[i])));return c.map(p=>p.map((v,i)=>v-m[i])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])};
+const sortC=c=>[...c].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+const key=c=>c.map(k3).join(';');
+const R={x:([x,y,z])=>[x,-z,y],y:([x,y,z])=>[z,y,-x],z:([x,y,z])=>[-y,x,z]};
+const rot=(c,a,n)=>{for(let i=0;i<n;i++)c=c.map(R[a]);return norm(c)};
+const ext=c=>[0,1,2].map(i=>Math.max(...c.map(p=>p[i]))+1);
+const ORI={};
+const orients=name=>{if(ORI[name])return ORI[name];const seen=new Map(),q=[norm(P[name])];
+  while(q.length){const o=q.pop(),k=key(o);if(seen.has(k))continue;seen.set(k,o);for(const a of 'xyz')q.push(rot(o,a,1))}
+  return ORI[name]=[...seen.values()]};
+const flatTop=c=>{const col={},h=ext(c)[2]-1;for(const[x,y,z]of c)(col[x+','+y]??=[]).push(z);
+  return Object.values(col).every(zs=>Math.max(...zs)===h&&zs.length===h-Math.min(...zs)+1)};
+const viewsOf=cav=>{const top=new Map(),front=new Set(),right=new Set();
+  for(const[x,y,z]of cav){top.set(x+','+y,(top.get(x+','+y)||0)+1);front.add(x+','+z);right.add(y+','+z)}return{top,front,right}};
+
+const S={lv:store.get('pp-lv','easy'),yaw:-.62,pitch:.6,r:null,pc:null,phase:'aim',reveal:false,count:+store.get('pp-n',0)||0,no:0,timer:0};
+if(!LV[S.lv])S.lv='easy';
+
+function newRound(){
+  clearTimeout(S.timer);
+  const L=LV[S.lv];let name,sols=[];
+  for(let t=0;t<60&&!sols.length;t++){name=pick(SETS[L.set]);
+    sols=orients(name).filter(o=>{const e=ext(o);return flatTop(o)&&e[0]<=L.W&&e[1]<=L.D&&e[2]<=4})}
+  const sol=pick(sols),e=ext(sol);
+  const b=e[2]<4&&Math.random()<.5?1:0,T=b+e[2];
+  const sx=rnd(L.W-e[0]+1),sy=rnd(L.D-e[1]+1);
+  const cavCells=sol.map(([x,y,z])=>[x+sx,y+sy,z+b]);
+  const cav=new Set(cavCells.map(k3)),ground=new Set(),slab=new Set();
+  for(let x=0;x<L.W;x++)for(let y=0;y<L.D;y++)for(let z=0;z<T;z++){const k=k3([x,y,z]);slab.add(k);if(!cav.has(k))ground.add(k)}
+  const r={name,W:L.W,D:L.D,H:L.H,T,sol,sx,sy,cav,cavCells,ground,slab};
+  Object.assign(r,chooseViews(r,L));
+  S.r=r;S.no++;S.reveal=false;S.phase='aim';
+  const starts=orients(name).filter(o=>key(o)!==key(sol));
+  const cells=starts.length?pick(starts):sol,ce=ext(cells);
+  S.pc={cells,px:Math.floor((L.W-ce[0])/2),py:Math.floor((L.D-ce[1])/2),pz:L.H-ce[2]};
+  drawViews();say(L.intro);draw();
+}
+
+function chooseViews(r,L){
+  const all=['top','front','right'];
+  if(!L.two)return{show:all,num:L.num};
+  const cands=[];
+  for(const o of orients(r.name)){const e=ext(o);if(!flatTop(o)||e[0]>L.W||e[1]>L.D||e[2]>r.T)continue;
+    for(let px=0;px+e[0]<=L.W;px++)for(let py=0;py+e[1]<=L.D;py++)cands.push(o.map(([x,y,z])=>[x+px,y+py,z+r.T-e[2]]))}
+  const sig=(c,vs)=>{const v=viewsOf(c);return vs.map(n=>[...(n==='top'?v.top.keys():v[n])].sort().join(' ')).join('|')};
+  for(const vs of shuffle([['top','front'],['top','right']]).concat([all])){
+    const t=sig(r.cavCells,vs),m=new Set(cands.filter(c=>sig(c,vs)===t).map(c=>key(sortC(c))));
+    if(m.size===1)return{show:vs,num:false}}
+  return{show:all,num:true};
+}
+
+function svgGrid(cols,rows,cells,hidden,nums){
+  const c=24,W=cols*c,H=rows*c,set=new Set(cells.map(k3));
+  let s=`<svg viewBox="-3 -3 ${W+6} ${H+6}" style="max-width:${cols*38}px" aria-hidden="true">`;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)s+=`<rect x="${i*c}" y="${j*c}" width="${c}" height="${c}" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.25)" stroke-width=".6"/>`;
+  for(const[i,j]of cells)s+=`<rect x="${i*c}" y="${j*c}" width="${c}" height="${c}" fill="rgba(255,255,255,${hidden?.13:.3})"/>`;
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#fff" stroke-width="1.8"/>`;
+  for(const[i,j]of cells){
+    for(const[di,dj,x1,y1,x2,y2]of[[0,-1,i,j,i+1,j],[0,1,i,j+1,i+1,j+1],[-1,0,i,j,i,j+1],[1,0,i+1,j,i+1,j+1]]){
+      const ni=i+di,nj=j+dj;if(set.has(k3([ni,nj])))continue;
+      if(hidden&&(ni<0||nj<0||ni>=cols||nj>=rows))continue;
+      s+=`<line x1="${x1*c}" y1="${y1*c}" x2="${x2*c}" y2="${y2*c}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"${hidden?' stroke-dasharray="4.5 3.5"':''}/>`}}
+  if(nums)for(const[i,j,n]of nums)s+=`<text x="${i*c+c/2}" y="${j*c+c/2+5}" text-anchor="middle" font-size="14" font-weight="600" font-family="Barlow,sans-serif" fill="#fff">${n}</text>`;
+  return s+'</svg>';
+}
+function drawViews(){
+  const r=S.r,v=viewsOf(r.cavCells),has=n=>r.show.includes(n);
+  const top=[...v.top].map(([k,n])=>{const[x,y]=k.split(',').map(Number);return[x,r.D-1-y,n]});
+  const fr=[...v.front].map(k=>{const[x,z]=k.split(',').map(Number);return[x,r.T-1-z]});
+  const rt=[...v.right].map(k=>{const[y,z]=k.split(',').map(Number);return[y,r.T-1-z]});
+  const slot=(ok,cap,svg)=>ok?`<figure class="view"><div class="vbox">${svg}</div><figcaption>${cap}</figcaption></figure>`
+    :`<figure class="view gone"><div class="vbox">Not given on this sheet. Work it out from the others.</div><figcaption>${cap}</figcaption></figure>`;
+  viewsEl.innerHTML=
+    slot(has('top'),'Top view (plan). Front edge at the bottom.',svgGrid(r.W,r.D,top,false,r.num?top:null))+
+    `<div class="legend"><p><i></i>Pocket opening, seen from above</p><p><i class="d"></i>Pocket outline hidden inside the ground</p>${r.num?'<p><b>2</b>How many blocks deep</p>':''}<p>Each elevation is ${r.T} block${r.T>1?'s':''} tall: the depth of the ground.</p></div>`+
+    slot(has('front'),'Front view',svgGrid(r.W,r.T,fr,true))+
+    slot(has('right'),'Right side view. Front edge on the left.',svgGrid(r.D,r.T,rt,true));
+  document.getElementById('tb1').textContent=`Pocket no. ${S.no} · ${r.cavCells.length}-block piece`;
+}
+
+const say=h=>{msgEl.innerHTML=h};
+const showCount=()=>{document.getElementById('count').textContent=S.count?`Pieces placed on this device: ${S.count}. Only you can see this.`:'Your count of placed pieces stays in this browser. Only you can see it.'};
+const absCells=()=>S.pc.cells.map(([x,y,z])=>[x+S.pc.px,y+S.pc.py,z+S.pc.pz]);
+const busy=()=>S.phase==='anim'||S.phase==='fit';
+function clampPc(){const L=LV[S.lv],e=ext(S.pc.cells);S.pc.px=Math.max(0,Math.min(S.pc.px,L.W-e[0]));S.pc.py=Math.max(0,Math.min(S.pc.py,L.D-e[1]));S.pc.pz=L.H-e[2]}
+function liftQuiet(){if(S.phase==='miss'){S.phase='aim';clampPc()}}
+function turn(a,n){if(busy())return;liftQuiet();S.pc.cells=rot(S.pc.cells,a,n);clampPc();draw()}
+function move(dx,dy){if(busy())return;liftQuiet();
+  const c=Math.cos(S.yaw),s=Math.sin(S.yaw),vx=c*dx+s*dy,vy=-s*dx+c*dy;
+  if(Math.abs(vx)>=Math.abs(vy))S.pc.px+=Math.sign(vx);else S.pc.py+=Math.sign(vy);clampPc();draw()}
+function landingZ(){let z=Math.round(S.pc.pz);const{cells,px,py}=S.pc,g=S.r.ground;
+  while(z>0&&cells.every(([x,y,c])=>!g.has(k3([x+px,y+py,c+z-1]))))z--;return z}
+function animate(from,to,done){if(reduced||from===to){done();return}S.phase='anim';const t0=performance.now(),dur=260;
+  const step=now=>{const t=Math.min(1,(now-t0)/dur);S.pc.pz=from+(to-from)*t*t;draw();t<1?requestAnimationFrame(step):done()};requestAnimationFrame(step)}
+const FIT=['Fits. Nice turn.','Locked in.','Clean fit.','That\'s the one.','Right where it belongs.'];
+function drop(){if(S.phase!=='aim')return;const z=landingZ();
+  animate(S.pc.pz,z,()=>{S.pc.pz=z;const abs=absCells(),r=S.r;
+    if(abs.length===r.cav.size&&abs.every(c=>r.cav.has(k3(c)))){
+      S.phase='fit';S.count++;store.set('pp-n',S.count);showCount();say(`<b>${pick(FIT)}</b> Next pocket coming up.`);draw();
+      S.timer=setTimeout(newRound,reduced?1600:1300);
+    }else{
+      const up=abs.filter(c=>c[2]>=r.T).length,gap=r.cavCells.filter(c=>!abs.some(a=>k3(a)===k3(c))).length,was=LV[S.lv].hide&&!S.reveal;
+      S.phase='miss';S.reveal=true;
+      const parts=[];if(up)parts.push('the red blocks stick up above the ground');if(gap)parts.push('the blue cells are still empty');
+      say(`<b>Not quite.</b> ${was?'Here\'s the pocket, uncovered. ':''}${parts.length?'Notice that '+parts.join(' and ')+'. ':''}Lift it back up and try another turn.`);draw()}})}
+function lift(){if(S.phase!=='miss')return;S.phase='aim';clampPc();say('Back up. Try a different turn, or press Show me.');draw()}
+function showMe(){if(busy())return;const r=S.r,e=ext(r.sol);S.phase='aim';S.pc={cells:r.sol,px:r.sx,py:r.sy,pz:r.H-e[2]};
+  say('This is the turn and the spot that fit. Compare it with the drawings, then drop it in.');draw()}
+
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const col=v=>{probe.style.color=`var(${v})`;const m=getComputedStyle(probe).color.match(/[\d.]+/g)||[0,0,0];return m.slice(0,3).map(Number)};
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const DIRS=[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]];
+const SH={'0,1':.7,'0,-1':.8,'1,1':.64,'1,-1':.86,'2,1':1,'2,-1':.5};
+function addFaces(F,cells,own,opq,rgb,alpha,kind,bias){
+  for(const c of cells){const rc=c.map(Math.round);
+    for(const[a,s]of DIRS){const n=[...rc];n[a]+=s;const nk=k3(n);if(own.has(nk)||opq.has(nk))continue;F.push({c,a,s,rgb,alpha,kind,bias})}}}
+
+function draw(){
+  const dpr=window.devicePixelRatio||1,w=fig.clientWidth,h=fig.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const r=S.r;if(!r||!w)return;const L=LV[S.lv];
+  const C={g:col('--concrete'),p:col('--orange'),bad:col('--bad'),gl:col('--glass'),ink:col('--ink'),line:col('--line'),mute:col('--mute')};
+  const yc=Math.cos(S.yaw),ys=Math.sin(S.yaw),pc=Math.cos(S.pitch),ps=Math.sin(S.pitch);
+  const pr=(x,y,z)=>{const dx=x-r.W/2,dy=y-r.D/2,dz=z-r.H/2,x1=dx*yc-dy*ys,y1=dx*ys+dy*yc;return[x1,dz*pc+y1*ps,y1*pc-dz*ps]};
+  let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+  for(const x of[-.6,r.W+.6])for(const y of[-.8,r.D+.6])for(const z of[0,r.H]){const[a,b]=pr(x,y,z);a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
+  const sc=Math.min((w-32)/(a1-a0),(h-90)/(b1-b0)),ox=w/2-sc*(a0+a1)/2,oy=h/2+18+sc*(b0+b1)/2;
+  const P2=(x,y,z)=>{const[a,b,d]=pr(x,y,z);return[ox+a*sc,oy-b*sc,d]};
+  const line=(p,q)=>{const A=P2(...p),B=P2(...q);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()};
+  ctx.lineWidth=1;ctx.strokeStyle=rgba(C.mute,.45);
+  for(let i=0;i<=r.W;i++)line([i,0,0],[i,r.D,0]);for(let j=0;j<=r.D;j++)line([0,j,0],[r.W,j,0]);
+  ctx.strokeStyle=rgba(C.mute,.22);ctx.setLineDash([3,5]);
+  for(const[x,y]of[[0,0],[r.W,0],[0,r.D],[r.W,r.D]])line([x,y,0],[x,y,r.H]);
+  line([0,0,r.H],[r.W,0,r.H]);line([r.W,0,r.H],[r.W,r.D,r.H]);line([r.W,r.D,r.H],[0,r.D,r.H]);line([0,r.D,r.H],[0,0,r.H]);ctx.setLineDash([]);
+  ctx.fillStyle=rgba(C.mute,1);ctx.font='600 13px Barlow,sans-serif';ctx.textAlign='center';
+  const fl=P2(r.W/2,-.55,0);ctx.fillText('Front',fl[0],fl[1]+(S.pitch>1.2?6:4));
+  const rl=P2(r.W+.55,r.D/2,0);if(Math.cos(S.yaw+Math.PI/2)<.95)ctx.fillText('Right',rl[0],rl[1]+4);
+
+  const showP=!L.hide||S.reveal,gSet=showP?r.ground:r.slab,gCells=[...gSet].map(k=>k.split(',').map(Number));
+  const abs=absCells(),pSet=new Set(abs.map(c=>k3(c.map(Math.round)))),opq=new Set([...gSet,...pSet]),F=[];
+  addFaces(F,gCells,gSet,opq,C.g,1,'solid',0);
+  for(const c of abs)addFaces(F,[c],pSet,opq,S.phase==='miss'&&c[2]>=r.T?C.bad:C.p,1,'solid',0);
+  if(showP&&S.phase!=='fit'){const gl=r.cavCells.filter(c=>!pSet.has(k3(c))),gs=new Set(gl.map(k3));addFaces(F,gl,gs,opq,C.gl,.3,'glass',0)}
+  if(S.phase==='aim'){
+    if(!L.hide){const z=landingZ(),lc=S.pc.cells.map(([x,y,c])=>[x+S.pc.px,y+S.pc.py,c+z]),ls=new Set(lc.map(k3));if(z!==S.pc.pz)addFaces(F,lc,ls,opq,C.ink,1,'ghost',.03)}
+    else{const cols=new Set(abs.map(([x,y])=>x+','+y));for(const k of cols){const[x,y]=k.split(',').map(Number);F.push({c:[x,y,r.T-1],a:2,s:1,kind:'ghost',bias:.03})}}}
+  const vis=[];
+  for(const f of F){const{c,a,s}=f,b=(a+1)%3,d=(a+2)%3,pl=c[a]+(s>0?1:0),n=[0,0,0];n[a]=s;
+    if((n[0]*ys+n[1]*yc)*pc-n[2]*ps>-1e-6)continue;
+    f.q=[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>{const p=[0,0,0];p[a]=pl;p[b]=c[b]+u;p[d]=c[d]+v;return P2(p[0],p[1],p[2])});
+    f.dep=(f.q[0][2]+f.q[1][2]+f.q[2][2]+f.q[3][2])/4-f.bias;vis.push(f)}
+  vis.sort((m,n)=>n.dep-m.dep);
+  for(const f of vis){ctx.beginPath();f.q.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    if(f.kind==='ghost'){ctx.setLineDash([5,4]);ctx.lineWidth=1.6;ctx.strokeStyle=rgba(C.ink,.6);ctx.stroke();ctx.setLineDash([]);continue}
+    const sh=SH[f.a+','+f.s],[R0,G0,B0]=f.rgb;
+    ctx.fillStyle=`rgba(${R0*sh|0},${G0*sh|0},${B0*sh|0},${f.alpha})`;ctx.fill();
+    ctx.lineWidth=f.kind==='glass'?1.4:1;ctx.strokeStyle=f.kind==='glass'?rgba(C.gl,.95):'rgba(0,0,0,.3)';ctx.stroke()}
+}
+
+const CAM={'cam-iso':[-.62,.6],'cam-front':[0,0],'cam-top':[0,Math.PI/2],'cam-right':[-Math.PI/2,0]};
+const ACT={spinL:()=>turn('z',1),spinR:()=>turn('z',3),tipB:()=>turn('x',3),tipF:()=>turn('x',1),tipL:()=>turn('y',3),tipR:()=>turn('y',1),
+  left:()=>move(-1,0),right:()=>move(1,0),up:()=>move(0,1),down:()=>move(0,-1),drop,lift,show:showMe,next:newRound};
+function setLevel(lv){S.lv=lv;store.set('pp-lv',lv);[S.yaw,S.pitch]=CAM['cam-iso'];const L=LV[lv];
+  document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-checked',b.dataset.lv===lv));
+  document.querySelectorAll('#cam button').forEach(b=>b.disabled=!L.orbit);cv.classList.toggle('locked',!L.orbit);
+  document.getElementById('hint').textContent=L.orbit?'Drag to look around':'Camera fixed on this sheet';newRound()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(e.detail>0)b.blur();
+  if(b.dataset.lv){setLevel(b.dataset.lv);return}const a=b.dataset.a;
+  if(CAM[a]){if(LV[S.lv].orbit){[S.yaw,S.pitch]=CAM[a];draw()}return}if(ACT[a])ACT[a]()});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.closest&&e.target.closest('button,summary')&&(e.key===' '||e.key==='Enter'))return;
+  const m={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',q:'spinL',e:'spinR',w:'tipB',s:'tipF',a:'tipL',d:'tipR',' ':'drop',z:'lift',backspace:'lift',h:'show'}[e.key.toLowerCase()];
+  if(m){e.preventDefault();ACT[m]()}});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(!LV[S.lv].orbit)return;drag={x:e.clientX,y:e.clientY,yaw:S.yaw,pitch:S.pitch};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;S.yaw=drag.yaw-(e.clientX-drag.x)*.01;S.pitch=Math.max(0,Math.min(Math.PI/2,drag.pitch+(e.clientY-drag.y)*.01));draw()});
+const endDrag=()=>{drag=null;cv.style.cursor=''};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+const ro=new ResizeObserver(()=>draw());ro.observe(fig);
+const mo=new MutationObserver(()=>draw());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+if(document.fonts)document.fonts.ready.then(()=>draw());
+showCount();setLevel(S.lv);
+}
+</script>
+</body>
+</html>
